@@ -273,7 +273,7 @@
       transition: all 0.15s ease;
     }
     .home-icon-btn:hover { color: var(--text); border-color: var(--accent); }
-    .home-icon-btn.active {
+    .home-icon-btn:active {
       background: var(--accent);
       color: var(--accent-fg);
       border-color: var(--accent);
@@ -284,6 +284,60 @@
       right: 10px;
       width: 11px;
       height: 11px;
+      border-radius: 50%;
+      background: var(--ok);
+      border: 2px solid var(--bg-sub);
+    }
+
+    /* Side-by-side sliding view toggle (Calendar | Home) */
+    .view-toggle {
+      position: relative;
+      display: inline-grid;
+      grid-template-columns: 60px 60px;
+      padding: 4px;
+      border-radius: 18px;
+      background: var(--bg-sub);
+      border: 1.5px solid var(--border);
+      height: 64px;
+      align-items: center;
+    }
+    .view-toggle-slider {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: 60px;
+      height: 53px;
+      border-radius: 13px;
+      background: var(--accent);
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .view-toggle.is-home .view-toggle-slider {
+      transform: translateX(60px);
+    }
+    .vt-btn {
+      position: relative;
+      z-index: 1;
+      width: 60px;
+      height: 53px;
+      border-radius: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-2);
+      transition: color 0.2s ease;
+    }
+    .vt-btn.active {
+      color: var(--accent-fg);
+    }
+    .vt-btn .dot {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 10px;
+      height: 10px;
       border-radius: 50%;
       background: var(--ok);
       border: 2px solid var(--bg-sub);
@@ -1188,10 +1242,15 @@
                 <span>☀️ 38°F Mostly Sunny • Eldora 26°F 6" fresh</span>
                 <span style="font-size:15px;opacity:0.7;">▾</span>
               </button>
-              <button type="button" id="btn-home-view" class="home-icon-btn" title="Open Home Control">
-                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V10"/><path d="M9 17h6"/><path d="M9 13h6"/></svg>
-                <span id="home-dot" class="dot"></span>
-              </button>
+              <div id="view-toggle" class="view-toggle" role="group" aria-label="Switch view">
+                <span class="view-toggle-slider"></span>
+                <button type="button" id="btn-tab-hub" class="vt-btn active" title="Family Calendar & Chores">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                </button>
+                <button type="button" id="btn-tab-home" class="vt-btn" title="Home Control">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V10"/><path d="M9 17h6"/><path d="M9 13h6"/></svg>
+                </button>
+              </div>
             </div>
           </header>
 
@@ -1713,10 +1772,12 @@
         document.getElementById('filter-bar').classList.toggle('hidden', isHome);
         document.getElementById('view-home').classList.toggle('hidden', !isHome);
 
-        const navBtn = document.getElementById('btn-home-view');
-        navBtn.classList.toggle('active', isHome);
-        navBtn.title = isHome ? 'Back to Family Hub' : 'Open Home Control';
-        navBtn.innerHTML = (isHome ? ICON_CAL : ICON_HOME) + `<span id="home-dot" class="dot" style="background:${state.dimmers.some(d => d.on) ? '#10b981' : '#71717a'};"></span>`;
+        const toggle = document.getElementById('view-toggle');
+        if (toggle) toggle.classList.toggle('is-home', isHome);
+        const tabHub = document.getElementById('btn-tab-hub');
+        const tabHome = document.getElementById('btn-tab-home');
+        if (tabHub) tabHub.classList.toggle('active', !isHome);
+        if (tabHome) tabHome.classList.toggle('active', isHome);
 
         clearInterval(hcTimer);
         if (isHome) {
@@ -1859,7 +1920,6 @@
       }
 
       function renderHome() {
-        document.getElementById('home-dot').style.background = state.dimmers.some(d => d.on) ? '#10b981' : '#71717a';
         const scenes = [['All Off','🌑'],['Evening Cozy','🌆'],['Movie Night','🎬'],['Away','🚗']];
         document.getElementById('hc-host').innerHTML = `
           <div class="card hc-card">
@@ -2030,10 +2090,12 @@
         document.getElementById('btn-fullscreen').textContent = frameless ? '▣ Show Frame' : '⛶ Full Screen';
         scaleFrame();
       });
-      document.getElementById('btn-fullscreen').textContent = '▣ Show Frame';
 
-      document.getElementById('btn-home-view').addEventListener('click', () => {
-        switchView(state.view === 'home' ? 'hub' : 'home');
+      document.getElementById('btn-tab-hub').addEventListener('click', () => {
+        if (state.view !== 'hub') switchView('hub');
+      });
+      document.getElementById('btn-tab-home').addEventListener('click', () => {
+        if (state.view !== 'home') switchView('home');
       });
 
       document.getElementById('cal-prev').addEventListener('click', () => {
