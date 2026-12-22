@@ -419,6 +419,45 @@
       font-size: 19px;
       font-weight: 800;
       white-space: nowrap;
+      transition: opacity 0.15s ease, background 0.15s ease;
+    }
+    .btn-accent:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      background: var(--bg-pill);
+      color: var(--text-3);
+    }
+
+    .del-groc-btn {
+      padding: 8px 14px;
+      border-radius: 10px;
+      background: rgba(239, 68, 68, 0.12);
+      border: 1.5px solid rgba(239, 68, 68, 0.35);
+      color: var(--danger);
+      font-size: 16px;
+      font-weight: 800;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+    .del-groc-btn:hover {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+    }
+    .toast.interactive {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .toast-undo-btn {
+      padding: 6px 14px;
+      border-radius: 9px;
+      background: var(--accent);
+      color: var(--accent-fg);
+      font-size: 17px;
+      font-weight: 800;
+      white-space: nowrap;
     }
 
     .cal-grid-wrap {
@@ -1205,14 +1244,11 @@
               <div class="card sub-card">
                 <div class="sub-head">
                   <h2 class="sub-title">Shared Grocery &amp; Errands</h2>
-                  <div style="display:flex;align-items:center;gap:8px;">
-                    <button type="button" id="btn-clear-groc" class="btn-sm" style="font-size:15px;padding:6px 12px;">Clear Done</button>
-                    <button type="button" id="btn-expand-groc" class="expand-btn" title="Expand Grocery List">⤢</button>
-                  </div>
+                  <button type="button" id="btn-expand-groc" class="expand-btn" title="Expand Grocery List">⤢</button>
                 </div>
                 <form id="groc-form" class="add-form">
                   <input id="groc-input" class="t-input" type="text" placeholder="Add grocery item..." />
-                  <button type="submit" class="btn-accent">Add</button>
+                  <button type="submit" id="groc-add-btn" class="btn-accent" disabled>Add</button>
                 </form>
                 <div id="groc-list" class="check-list scroll-y"></div>
               </div>
@@ -1387,14 +1423,11 @@
                   <h3 style="font-size:28px;font-weight:800;letter-spacing:-0.02em;">Shared Grocery &amp; Errands</h3>
                   <div id="exp-groc-sub" style="font-size:16px;color:var(--text-2);margin-top:2px;">Full list view</div>
                 </div>
-                <div style="display:flex;align-items:center;gap:10px;">
-                  <button type="button" id="exp-btn-clear-groc" class="btn-sm" style="font-size:16px;padding:10px 16px;">Clear Done</button>
-                  <button type="button" id="btn-close-groc-exp" style="width:48px;height:48px;border-radius:14px;background:var(--bg-sub);border:1.5px solid var(--border);font-size:24px;color:var(--text-2);">✕</button>
-                </div>
+                <button type="button" id="btn-close-groc-exp" style="width:48px;height:48px;border-radius:14px;background:var(--bg-sub);border:1.5px solid var(--border);font-size:24px;color:var(--text-2);">✕</button>
               </div>
               <form id="exp-groc-form" class="add-form">
                 <input id="exp-groc-input" class="t-input" type="text" placeholder="Add grocery or errand item..." />
-                <button type="submit" class="btn-accent">Add</button>
+                <button type="submit" id="exp-groc-add-btn" class="btn-accent" disabled>Add</button>
               </form>
               <div id="exp-groc-list" class="check-list scroll-y" style="gap:10px;padding-right:4px;"></div>
             </div>
@@ -1548,12 +1581,56 @@
       })();
 
       function save() { Store.set(STATE_KEY, JSON.stringify(state)); }
+      let pendingDelete = null;
       function toast(msg) {
         const el = document.getElementById('toast');
+        el.classList.remove('interactive');
         el.textContent = msg;
         el.classList.add('show');
         clearTimeout(el._t);
         el._t = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+      function commitPendingDelete() {
+        if (!pendingDelete) return;
+        const { item, timer } = pendingDelete;
+        clearTimeout(timer);
+        pendingDelete = null;
+        if (item.row) postToSheet({ action: 'deleteGrocery', row: item.row, item: item.item });
+        else postToSheet({ action: 'deleteGrocery', item: item.item });
+      }
+      function showUndoToast(item, idx) {
+        if (pendingDelete) commitPendingDelete();
+        const el = document.getElementById('toast');
+        el.classList.add('interactive');
+        el.innerHTML = `<span>Removed "${item.item}"</span><button type="button" id="btn-undo-del" class="toast-undo-btn">Undo (5s)</button>`;
+        el.classList.add('show');
+        clearTimeout(el._t);
+        const timer = setTimeout(() => {
+          el.classList.remove('show', 'interactive');
+          commitPendingDelete();
+        }, 5000);
+        pendingDelete = { item, idx, timer };
+        const undoBtn = document.getElementById('btn-undo-del');
+        if (undoBtn) {
+          undoBtn.addEventListener('click', () => {
+            if (!pendingDelete) return;
+            clearTimeout(pendingDelete.timer);
+            const restored = pendingDelete.item;
+            const at = Math.min(pendingDelete.idx, state.groceries.length);
+            pendingDelete = null;
+            state.groceries.splice(at, 0, restored);
+            save();
+            renderGroceries();
+            if (document.getElementById('modal-groc-exp').classList.contains('open')) renderExpandedGroceries();
+            el.classList.remove('show', 'interactive');
+            toast(`Restored "${restored.item}"`);
+          });
+        }
+      }
+      function updateAddButtonState(inputId, btnId) {
+        const inp = document.getElementById(inputId);
+        const btn = document.getElementById(btnId);
+        if (inp && btn) btn.disabled = !inp.value.trim();
       }
 
       /* =====================================================================
@@ -1774,11 +1851,11 @@
       function renderGroceries() {
         const items = state.groceries;
         document.getElementById('groc-list').innerHTML = items.length
-          ? items.map(g => `<button type="button" class="check-row ${g.done ? 'done' : ''}" data-groc="${g.id}">
-              <span class="cbox">${g.done ? '✓' : ''}</span>
+          ? items.map(g => `<div class="check-row" style="cursor:default;">
+              <span style="width:8px;height:8px;border-radius:50%;background:var(--accent);flex-shrink:0;"></span>
               <span class="clabel">${g.item}</span>
-            </button>`).join('')
-          : `<div style="padding:28px;text-align:center;font-size:19px;color:var(--text-3);">All caught up!</div>`;
+            </div>`).join('')
+          : `<div style="padding:28px;text-align:center;font-size:19px;color:var(--text-3);">No items listed</div>`;
       }
 
       function renderHome() {
@@ -1885,15 +1962,16 @@
           return;
         }
 
-        const gr = e.target.closest('[data-groc]');
-        if (gr) {
-          const item = state.groceries.find(g => String(g.id) === String(gr.getAttribute('data-groc')));
-          if (item) {
-            item.done = !item.done;
+        const gd = e.target.closest('[data-del-groc]');
+        if (gd) {
+          const targetId = String(gd.getAttribute('data-del-groc'));
+          const idx = state.groceries.findIndex(g => String(g.id) === targetId);
+          if (idx > -1) {
+            const [removed] = state.groceries.splice(idx, 1);
             save();
             renderGroceries();
-            if (document.getElementById('modal-groc-exp').classList.contains('open')) renderExpandedGroceries();
-            if (item.row) postToSheet({ action: 'toggleGrocery', row: item.row, done: item.done });
+            renderExpandedGroceries();
+            showUndoToast(removed, idx);
           }
           return;
         }
@@ -1970,18 +2048,17 @@
         state.anchorISO = toISO(d); renderCalendar();
       });
 
+      document.getElementById('groc-input').addEventListener('input', () => updateAddButtonState('groc-input', 'groc-add-btn'));
       document.getElementById('groc-form').addEventListener('submit', (e) => {
         e.preventDefault();
         const inp = document.getElementById('groc-input');
         const val = inp.value.trim();
         if (!val) return;
         state.groceries.unshift({ id: Date.now(), item: val, cat: 'Grocery', done: false });
-        inp.value = ''; save(); renderGroceries(); toast('Added grocery item');
+        inp.value = '';
+        updateAddButtonState('groc-input', 'groc-add-btn');
+        save(); renderGroceries(); toast('Added grocery item');
         postToSheet({ action: 'addGrocery', item: val, cat: 'Grocery' });
-      });
-      document.getElementById('btn-clear-groc').addEventListener('click', () => {
-        state.groceries = state.groceries.filter(g => !g.done); save(); renderGroceries(); toast('Cleared done items');
-        postToSheet({ action: 'clearDoneGroceries' });
       });
 
       document.getElementById('btn-open-add').addEventListener('click', () => document.getElementById('modal-add').classList.add('open'));
@@ -2255,14 +2332,14 @@
 
       function renderExpandedGroceries() {
         const items = state.groceries;
-        const remaining = state.groceries.filter(g => !g.done).length;
-        document.getElementById('exp-groc-sub').textContent = `${remaining} remaining • ${state.groceries.length} total items`;
+        document.getElementById('exp-groc-sub').textContent = `${items.length} ${items.length === 1 ? 'item' : 'items'} • Delete with 5s undo`;
         document.getElementById('exp-groc-list').innerHTML = items.length
-          ? items.map(g => `<button type="button" class="check-row ${g.done ? 'done' : ''}" data-groc="${g.id}" style="padding:16px 18px;">
-              <span class="cbox">${g.done ? '✓' : ''}</span>
+          ? items.map(g => `<div class="check-row" style="padding:14px 18px;cursor:default;">
+              <span style="width:9px;height:9px;border-radius:50%;background:var(--accent);flex-shrink:0;"></span>
               <span class="clabel" style="font-size:22px;">${g.item}</span>
-            </button>`).join('')
-          : `<div style="padding:40px;text-align:center;font-size:22px;color:var(--text-3);">All caught up!</div>`;
+              <button type="button" class="del-groc-btn" data-del-groc="${g.id}">Delete</button>
+            </div>`).join('')
+          : `<div style="padding:40px;text-align:center;font-size:22px;color:var(--text-3);">No items listed</div>`;
       }
 
       document.getElementById('btn-expand-chores').addEventListener('click', () => {
@@ -2293,22 +2370,17 @@
       document.getElementById('btn-close-groc-exp').addEventListener('click', () => {
         document.getElementById('modal-groc-exp').classList.remove('open');
       });
-      document.getElementById('modal-groc-exp').addEventListener('click', (e) => {
-        if (e.target.id === 'modal-groc-exp') document.getElementById('modal-groc-exp').classList.remove('open');
-      });
+      document.getElementById('exp-groc-input').addEventListener('input', () => updateAddButtonState('exp-groc-input', 'exp-groc-add-btn'));
       document.getElementById('exp-groc-form').addEventListener('submit', (e) => {
         e.preventDefault();
         const inp = document.getElementById('exp-groc-input');
         const val = inp.value.trim();
         if (!val) return;
         state.groceries.unshift({ id: Date.now(), item: val, cat: 'Grocery', done: false });
-        inp.value = ''; save(); renderGroceries(); renderExpandedGroceries(); toast('Added grocery item');
+        inp.value = '';
+        updateAddButtonState('exp-groc-input', 'exp-groc-add-btn');
+        save(); renderGroceries(); renderExpandedGroceries(); toast('Added grocery item');
         postToSheet({ action: 'addGrocery', item: val, cat: 'Grocery' });
-      });
-      document.getElementById('exp-btn-clear-groc').addEventListener('click', () => {
-        state.groceries = state.groceries.filter(g => !g.done);
-        save(); renderGroceries(); renderExpandedGroceries(); toast('Cleared done items');
-        postToSheet({ action: 'clearDoneGroceries' });
       });
 
       updateClock(); setInterval(updateClock, 15000);
