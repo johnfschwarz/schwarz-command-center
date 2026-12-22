@@ -1,0 +1,2323 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Schwarz Family 27-Inch Vertical Command Center</title>
+  <style>
+    /* =========================================================================
+       1. THEME TOKENS (Architectural Dark default + Warm Light)
+       ========================================================================= */
+    :root {
+      --studio-bg: #0f1115;
+      --bezel-bg: #3b4048;
+      --bezel-border: #525864;
+      --bezel-shadow: 0 30px 80px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+
+      /* Warm Light Theme */
+      --bg-app: #f3efe6;
+      --bg-card: #ffffff;
+      --bg-sub: #f6f3ec;
+      --bg-pill: #e8e2d5;
+      --bg-input: #f0ebe0;
+      --border: rgba(24, 24, 27, 0.11);
+      --border-subtle: rgba(24, 24, 27, 0.06);
+      --text: #18181b;
+      --text-2: #52525b;
+      --text-3: #71717a;
+      --accent: #d97706;
+      --accent-fg: #ffffff;
+      --grid-line: rgba(24, 24, 27, 0.08);
+      --ok: #10b981;
+      --danger: #ef4444;
+      --card-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+    }
+
+    html.dark {
+      --bg-app: #0c0f15;
+      --bg-card: #151a24;
+      --bg-sub: #1c2330;
+      --bg-pill: #252f40;
+      --bg-input: #1f2736;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-subtle: rgba(255, 255, 255, 0.06);
+      --text: #f4f4f5;
+      --text-2: #a1a1aa;
+      --text-3: #71717a;
+      --accent: #f59e0b;
+      --accent-fg: #121215;
+      --grid-line: rgba(255, 255, 255, 0.07);
+      --ok: #10b981;
+      --danger: #ef4444;
+      --card-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--studio-bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* =========================================================================
+       2. STUDIO VIEWPORT + MINIMAL TOP BAR (Zero overlap on mobile)
+       ========================================================================= */
+    .studio {
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #1c222e 0%, #0f1115 70%);
+    }
+
+    .studio-bar {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 14px;
+      background: rgba(15, 17, 21, 0.92);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      z-index: 50;
+    }
+    .studio-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #a1a1aa;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+    .studio-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .studio-btn {
+      padding: 6px 12px;
+      border-radius: 9px;
+      background: #1e2430;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f4f4f5;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .studio-btn:hover { background: #283040; border-color: rgba(245, 158, 11, 0.6); }
+
+    .stage {
+      flex: 1 1 0%;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Fixed logical 1080x1920 Apolosign 27" screen inside Spruce Gray bezel */
+    .bezel-wrap {
+      flex-shrink: 0;
+      padding: 28px;
+      border-radius: 36px;
+      background: linear-gradient(145deg, #4b515c 0%, #343942 55%, #2a2e36 100%);
+      border: 2px solid var(--bezel-border);
+      box-shadow: var(--bezel-shadow);
+      transform-origin: center center;
+      will-change: transform;
+      transition: padding 0.2s ease, border-radius 0.2s ease;
+    }
+    .bezel-wrap.frameless {
+      padding: 0;
+      border-radius: 0;
+      border: none;
+      background: transparent;
+      box-shadow: none;
+    }
+
+    .screen {
+      width: 1080px;
+      height: 1920px;
+      background: var(--bg-app);
+      color: var(--text);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      padding: 24px;
+      position: relative;
+    }
+    .bezel-wrap.frameless .screen { border-radius: 0; }
+
+    /* =========================================================================
+       3. SHARED CARDS & CONTROLS (Scaled for 1080x1920 wall readability)
+       ========================================================================= */
+    .card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 24px;
+      box-shadow: var(--card-shadow);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .hidden { display: none !important; }
+
+    .scroll-y {
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(148,163,184,0.35) transparent;
+    }
+
+    /* Top Header Bar inside 1080x1920 */
+    .top-bar {
+      flex: 0 0 auto;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 26px;
+      gap: 20px;
+    }
+    .clock-group {
+      display: flex;
+      align-items: baseline;
+      gap: 16px;
+    }
+    .clock-time {
+      font-size: 56px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+    .clock-ampm {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--accent);
+      margin-left: 4px;
+    }
+    .clock-date {
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--text-2);
+    }
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .weather-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 20px;
+      border-radius: 999px;
+      background: var(--bg-sub);
+      border: 1.5px solid var(--border-subtle);
+      font-size: 21px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .weather-pill:hover {
+      border-color: var(--accent);
+      background: var(--bg-pill);
+    }
+    .home-icon-btn {
+      position: relative;
+      width: 64px;
+      height: 64px;
+      border-radius: 18px;
+      background: var(--bg-sub);
+      border: 1.5px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-2);
+      transition: all 0.15s ease;
+    }
+    .home-icon-btn:hover { color: var(--text); border-color: var(--accent); }
+    .home-icon-btn.active {
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-color: var(--accent);
+    }
+    .home-icon-btn .dot {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--ok);
+      border: 2px solid var(--bg-sub);
+    }
+
+    /* Unified Person Filter Bar */
+    .filter-bar {
+      flex: 0 0 auto;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+      gap: 14px;
+    }
+    .filter-pills {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .person-pill {
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 21px;
+      font-weight: 700;
+      background: var(--bg-sub);
+      border: 1.5px solid var(--border-subtle);
+      color: var(--text-2);
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+    .person-pill.active {
+      background: var(--text);
+      color: var(--bg-card);
+      border-color: transparent;
+    }
+    .p-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .reset-pill {
+      padding: 9px 18px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.16);
+      border: 1.5px solid rgba(245, 158, 11, 0.45);
+      color: var(--accent);
+      font-size: 18px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* =========================================================================
+       4. VIEW 1: MAIN FAMILY HUB
+       ========================================================================= */
+    .view-panel {
+      flex: 1 1 0%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Calendar Hero (~56% height, zero vertical scrolling) */
+    .cal-card {
+      flex: 56 1 0%;
+      min-height: 0;
+      padding: 20px 22px;
+      gap: 14px;
+    }
+    .cal-header {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .cal-nav {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn-sm {
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: var(--bg-sub);
+      border: 1.5px solid var(--border);
+      font-size: 19px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .btn-sm:hover { border-color: var(--accent); }
+    .cal-title {
+      font-size: 26px;
+      font-weight: 800;
+      margin-left: 6px;
+      letter-spacing: -0.02em;
+    }
+    .cal-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .seg-switch {
+      display: inline-flex;
+      padding: 4px;
+      border-radius: 13px;
+      background: var(--bg-sub);
+      border: 1.5px solid var(--border-subtle);
+      gap: 4px;
+    }
+    .seg-btn {
+      padding: 8px 18px;
+      border-radius: 9px;
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--text-2);
+    }
+    .seg-btn.active {
+      background: var(--bg-card);
+      color: var(--text);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+    }
+    .btn-accent {
+      padding: 10px 18px;
+      border-radius: 12px;
+      background: var(--accent);
+      color: var(--accent-fg);
+      font-size: 19px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .cal-grid-wrap {
+      flex: 1 1 0%;
+      min-height: 0;
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      background: var(--bg-sub);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .cal-head-row {
+      display: grid;
+      grid-template-columns: 64px repeat(7, minmax(0, 1fr));
+      background: var(--bg-card);
+      border-bottom: 1.5px solid var(--border);
+      flex: 0 0 auto;
+    }
+    .cal-head-cell {
+      padding: 9px 4px;
+      border-left: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+    .dow {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-3);
+      letter-spacing: 0.06em;
+    }
+    .dow.today { color: var(--accent); }
+    .dnum {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 19px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .dnum.today {
+      background: var(--accent);
+      color: var(--accent-fg);
+    }
+
+    .cal-allday-row {
+      display: grid;
+      grid-template-columns: 64px repeat(7, minmax(0, 1fr));
+      background: var(--bg-card);
+      border-bottom: 1.5px solid var(--border);
+      flex: 0 0 auto;
+      min-height: 36px;
+    }
+    .allday-cell {
+      padding: 4px;
+      border-left: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .allday-chip {
+      width: 100%;
+      padding: 3px 6px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+    .allday-chip:hover { filter: brightness(1.1); }
+
+    /* Zero-scroll 16-hour flex/percentage body */
+    .cal-body-grid {
+      flex: 1 1 0%;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 64px repeat(7, minmax(0, 1fr));
+      position: relative;
+    }
+    .axis-col {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+    .axis-cell {
+      height: 6.25%;
+      border-top: 1px solid var(--grid-line);
+      padding-right: 8px;
+      text-align: right;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-3);
+    }
+    .axis-cell span {
+      position: relative;
+      top: -7px;
+    }
+    .day-col {
+      position: relative;
+      height: 100%;
+      border-left: 1px solid var(--border-subtle);
+    }
+    .hr-slot {
+      height: 6.25%;
+      border-top: 1px solid var(--grid-line);
+    }
+    .ev-block {
+      position: absolute;
+      left: 3px;
+      right: 3px;
+      border-radius: 8px;
+      padding: 4px 6px;
+      border-left: 4px solid transparent;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      cursor: pointer;
+      transition: transform 0.1s ease, filter 0.1s ease;
+    }
+    .ev-block:hover { filter: brightness(1.08); z-index: 5; }
+    .ev-block:active { transform: scale(0.98); }
+    .ev-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      line-height: 1.15;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .ev-sub {
+      font-size: 11px;
+      font-weight: 600;
+      opacity: 0.85;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .now-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--danger);
+      z-index: 10;
+      pointer-events: none;
+    }
+    .now-line::before {
+      content: "";
+      position: absolute;
+      left: -6px;
+      top: -4.5px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--danger);
+    }
+
+    /* Month View */
+    .month-head {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      background: var(--bg-card);
+      border-bottom: 1.5px solid var(--border);
+      flex: 0 0 auto;
+    }
+    .month-body {
+      flex: 1 1 0%;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+    .month-cell {
+      border-top: 1px solid var(--grid-line);
+      border-left: 1px solid var(--border-subtle);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .month-cell.other { opacity: 0.38; }
+    .month-cell:hover { background: rgba(245, 158, 11, 0.08); }
+    .m-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 6px;
+      border-radius: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      border-left: 3px solid transparent;
+    }
+
+    /* Middle Split Row (~31% height) */
+    .middle-row {
+      flex: 31 1 0%;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    .sub-card {
+      padding: 20px 22px;
+      gap: 12px;
+    }
+    .sub-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex: 0 0 auto;
+    }
+    .sub-title {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--bg-pill);
+      overflow: hidden;
+      flex: 0 0 auto;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--ok);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .check-list {
+      flex: 1 1 0%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .check-row {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 14px;
+      background: var(--bg-sub);
+      border: 1.5px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+      transition: opacity 0.15s ease;
+    }
+    .check-row.done { opacity: 0.52; }
+    .cbox {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      border: 2.5px solid var(--text-3);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 16px;
+      font-weight: 900;
+      color: #fff;
+    }
+    .check-row.done .cbox { background: var(--ok); border-color: var(--ok); }
+    .clabel {
+      flex: 1 1 auto;
+      font-size: 20px;
+      font-weight: 600;
+      min-width: 0;
+    }
+    .check-row.done .clabel { text-decoration: line-through; }
+    .badge {
+      font-size: 14px;
+      font-weight: 800;
+      padding: 4px 11px;
+      border-radius: 8px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .add-form {
+      display: flex;
+      gap: 8px;
+      flex: 0 0 auto;
+    }
+    .t-input, .s-input {
+      background: var(--bg-input);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 18px;
+      outline: none;
+      min-width: 0;
+    }
+    .t-input { flex: 1 1 auto; }
+    .t-input:focus, .s-input:focus { border-color: var(--accent); }
+
+    .cat-row {
+      display: flex;
+      gap: 7px;
+      flex: 0 0 auto;
+      overflow-x: auto;
+    }
+    .cat-chip {
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: var(--bg-sub);
+      border: 1.5px solid var(--border-subtle);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-2);
+      white-space: nowrap;
+    }
+    .cat-chip.active { background: var(--text); color: var(--bg-card); }
+
+    /* Bottom Strip (~10% height, 3 compact tiles) */
+    .bottom-strip {
+      flex: 10 1 0%;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1.15fr 1fr 1fr;
+      gap: 18px;
+    }
+    .glance {
+      padding: 16px 22px;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .glance.dinner {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(217, 119, 6, 0.05));
+      border-color: rgba(245, 158, 11, 0.4);
+    }
+    .glance.eldora {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.16), rgba(2, 132, 199, 0.05));
+      border-color: rgba(14, 165, 233, 0.4);
+    }
+    .glance.turks {
+      background: linear-gradient(135deg, rgba(20, 184, 166, 0.16), rgba(13, 148, 136, 0.05));
+      border-color: rgba(20, 184, 166, 0.4);
+    }
+    .cd-pill {
+      padding: 10px 16px;
+      border-radius: 14px;
+      color: #fff;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    /* =========================================================================
+       5. VIEW 2: DEDICATED HOME CONTROL VIEW
+       ========================================================================= */
+    .hc-header {
+      flex: 0 0 auto;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 24px;
+    }
+    .hc-body {
+      flex: 1 1 0%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .hc-card {
+      padding: 24px 26px;
+      gap: 18px;
+    }
+    .hc-label {
+      font-size: 16px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-3);
+      display: flex;
+      justify-content: space-between;
+    }
+    .scenes-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+    .scene-btn {
+      padding: 26px 14px;
+      border-radius: 18px;
+      background: var(--bg-sub);
+      border: 1.5px solid var(--border);
+      font-size: 21px;
+      font-weight: 800;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .scene-btn.active {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .dimmers-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+    .dimmer-box {
+      padding: 22px;
+      border-radius: 18px;
+      background: var(--bg-sub);
+      border: 1.5px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .dimmer-box.on {
+      background: rgba(245, 158, 11, 0.11);
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+    .toggle {
+      width: 68px;
+      height: 38px;
+      border-radius: 999px;
+      background: var(--bg-pill);
+      padding: 4px;
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .toggle.on { background: var(--accent); justify-content: flex-end; }
+    .toggle-knob {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    }
+    input[type="range"].slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 14px;
+      border-radius: 999px;
+      background: var(--bg-pill);
+      outline: none;
+    }
+    input[type="range"].slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 3px solid #fff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    .hvac-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 16px;
+    }
+    .step-btn {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      font-size: 28px;
+      font-weight: 800;
+    }
+
+    /* =========================================================================
+       6. MODAL & TOAST (inside 1080x1920 screen)
+       ========================================================================= */
+    .modal-bg {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-card {
+      width: 620px;
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      border-radius: 24px;
+      padding: 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    }
+    .field { margin-bottom: 16px; }
+    .field label {
+      display: block;
+      font-size: 15px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--text-2);
+      margin-bottom: 6px;
+    }
+    .toast {
+      position: absolute;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      padding: 14px 26px;
+      border-radius: 14px;
+      background: #18181b;
+      color: #fff;
+      font-size: 20px;
+      font-weight: 700;
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 80;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* =========================================================================
+       7. WEATHER & TRIP FORECASTS MODAL
+       ========================================================================= */
+    .wx-modal-card {
+      width: 920px;
+      height: 1380px;
+      max-height: 85%;
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      border-radius: 28px;
+      padding: 28px 30px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      overflow: hidden;
+    }
+    #wx-body {
+      flex: 1 1 0%;
+      min-height: 0;
+    }
+    .wx-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      background: var(--bg-sub);
+      padding: 6px;
+      border-radius: 16px;
+      border: 1.5px solid var(--border-subtle);
+      flex: 0 0 auto;
+    }
+    .wx-tab {
+      padding: 13px 12px;
+      border-radius: 12px;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-2);
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+    .wx-tab.active {
+      background: var(--bg-card);
+      color: var(--text);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+    }
+    .wx-hero {
+      border-radius: 22px;
+      padding: 24px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      border: 1.5px solid var(--border);
+    }
+    .wx-metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    .wx-metric {
+      background: var(--bg-sub);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 14px 16px;
+      text-align: center;
+    }
+    .wx-metric-label {
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-3);
+    }
+    .wx-metric-val {
+      font-size: 22px;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+    .wx-hourly {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 8px;
+    }
+    .wx-hr-cell {
+      background: var(--bg-sub);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 12px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .wx-daily-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .wx-day-row {
+      display: grid;
+      grid-template-columns: 145px 46px 1fr 78px 108px;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 18px;
+      border-radius: 14px;
+      background: var(--bg-sub);
+      border: 1.5px solid var(--border-subtle);
+      font-size: 19px;
+      font-weight: 700;
+    }
+
+    /* =========================================================================
+       8. EXPAND BUTTON & EXPANDED LIST MODALS (Chores & Groceries)
+       ========================================================================= */
+    .expand-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background: var(--bg-sub);
+      border: 1.5px solid var(--border);
+      color: var(--text-2);
+      font-size: 20px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+    .expand-btn:hover {
+      border-color: var(--accent);
+      color: var(--text);
+      background: var(--bg-pill);
+    }
+    .exp-modal-card {
+      width: 920px;
+      height: 1380px;
+      max-height: 85%;
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      border-radius: 28px;
+      padding: 28px 30px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      overflow: hidden;
+    }
+    .exp-chores-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      flex: 1 1 0%;
+      min-height: 0;
+    }
+    .exp-kid-col {
+      background: var(--bg-sub);
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body>
+  <div class="studio">
+    <!-- MINIMAL TOP BAR (Only 2 compact controls) -->
+    <div class="studio-bar">
+      <span class="studio-label">Apolosign 27" Portrait • 9:16 (1080×1920)</span>
+      <div class="studio-controls">
+        <button type="button" id="btn-theme" class="studio-btn">☀ Warm Light</button>
+        <button type="button" id="btn-fullscreen" class="studio-btn">⛶ Full Screen</button>
+      </div>
+    </div>
+
+    <!-- CENTERED SCALED STAGE -->
+    <div id="stage" class="stage">
+      <div id="bezel" class="bezel-wrap">
+        <div class="screen">
+          <div id="toast" class="toast"></div>
+
+          <!-- 1. TOP HEADER BAR -->
+          <header class="card top-bar">
+            <div class="clock-group">
+              <div class="clock-time"><span id="live-time">2:50</span><span id="live-ampm" class="clock-ampm">PM</span></div>
+              <div class="clock-date">Sun, Dec 20</div>
+            </div>
+            <div class="top-right">
+              <button type="button" id="btn-weather-pill" class="weather-pill" title="View Weather & Trip Forecasts">
+                <span>☀️ 38°F Mostly Sunny • Eldora 26°F 6" fresh</span>
+                <span style="font-size:15px;opacity:0.7;">▾</span>
+              </button>
+              <button type="button" id="btn-home-view" class="home-icon-btn" title="Open Home Control">
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V10"/><path d="M9 17h6"/><path d="M9 13h6"/></svg>
+                <span id="home-dot" class="dot"></span>
+              </button>
+            </div>
+          </header>
+
+          <!-- VIEW 1: MAIN FAMILY HUB -->
+          <main id="view-hub" class="view-panel">
+            <!-- Calendar Hero (~56%) -->
+            <section class="card cal-card">
+              <div class="cal-header">
+                <div class="cal-nav">
+                  <button type="button" id="cal-prev" class="btn-sm">‹ Prev</button>
+                  <button type="button" id="cal-today" class="btn-sm">Today</button>
+                  <button type="button" id="cal-next" class="btn-sm">Next ›</button>
+                  <span id="cal-title" class="cal-title">Dec 20 – Dec 26, 2026</span>
+                </div>
+                <div class="cal-controls">
+                  <div class="seg-switch">
+                    <button type="button" class="seg-btn active" data-cal-view="week">Week</button>
+                    <button type="button" class="seg-btn" data-cal-view="month">Month</button>
+                  </div>
+                  <button type="button" id="btn-open-add" class="btn-accent">+ Add</button>
+                </div>
+              </div>
+              <div id="cal-host" class="cal-grid-wrap"></div>
+            </section>
+
+            <!-- 2. UNIFIED PERSON FILTER BAR (Positioned between Calendar & Chores for kids' reach) -->
+            <div id="filter-bar" class="card filter-bar">
+              <div id="person-pills" class="filter-pills"></div>
+            </div>
+
+            <!-- Middle Split Row (~31%) -->
+            <section class="middle-row">
+              <!-- Daily Chores -->
+              <div class="card sub-card">
+                <div class="sub-head">
+                  <div style="display:flex;align-items:center;gap:12px;">
+                    <h2 class="sub-title">Daily Chores</h2>
+                    <span id="chore-badge" class="badge" style="background:var(--bg-pill);color:var(--text-2);">All Kids</span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:10px;">
+                    <span id="chore-stat" style="font-size:20px;font-weight:800;color:var(--ok);">4/9 • 44%</span>
+                    <button type="button" id="btn-expand-chores" class="expand-btn" title="Expand Daily Chores">⤢</button>
+                  </div>
+                </div>
+                <div class="progress-track"><div id="chore-bar" class="progress-fill" style="width:44%;"></div></div>
+                <div id="chore-list" class="check-list scroll-y"></div>
+              </div>
+
+              <!-- Shared Grocery & Errands -->
+              <div class="card sub-card">
+                <div class="sub-head">
+                  <h2 class="sub-title">Shared Grocery &amp; Errands</h2>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <button type="button" id="btn-clear-groc" class="btn-sm" style="font-size:15px;padding:6px 12px;">Clear Done</button>
+                    <button type="button" id="btn-expand-groc" class="expand-btn" title="Expand Grocery List">⤢</button>
+                  </div>
+                </div>
+                <form id="groc-form" class="add-form">
+                  <input id="groc-input" class="t-input" type="text" placeholder="Add grocery item..." />
+                  <select id="groc-cat" class="s-input">
+                    <option value="Produce">Produce</option>
+                    <option value="Dairy & Cold">Dairy &amp; Cold</option>
+                    <option value="Pantry">Pantry</option>
+                    <option value="Costco">Costco</option>
+                  </select>
+                  <button type="submit" class="btn-accent">Add</button>
+                </form>
+                <div id="groc-cats" class="cat-row"></div>
+                <div id="groc-list" class="check-list scroll-y"></div>
+              </div>
+            </section>
+
+            <!-- Bottom Strip (~10%) -->
+            <section class="bottom-strip">
+              <div class="card glance dinner">
+                <div>
+                  <div style="font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:var(--accent);">Dinner Tonight</div>
+                  <div style="font-size:22px;font-weight:800;margin-top:3px;">Green Chile Enchiladas</div>
+                  <div style="font-size:16px;color:var(--text-2);margin-top:2px;">Ready 6:15 PM</div>
+                </div>
+                <span style="font-size:40px;">🍲</span>
+              </div>
+
+              <div class="card glance eldora" id="tile-eldora">
+                <div>
+                  <div style="font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:#38bdf8;">Upcoming Ski Stay</div>
+                  <div style="font-size:22px;font-weight:800;margin-top:3px;">Nederland / Eldora</div>
+                  <div style="font-size:16px;color:var(--text-2);margin-top:2px;">Dec 26–30</div>
+                </div>
+                <div class="cd-pill" style="background:#0284c7;">
+                  <div style="font-size:26px;font-weight:900;line-height:1;">6</div>
+                  <div style="font-size:11px;font-weight:800;text-transform:uppercase;">Days</div>
+                </div>
+              </div>
+
+              <div class="card glance turks" id="tile-turks">
+                <div>
+                  <div style="font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:#2dd4bf;">Winter Getaway</div>
+                  <div style="font-size:22px;font-weight:800;margin-top:3px;">Turks &amp; Caicos</div>
+                  <div style="font-size:16px;color:var(--text-2);margin-top:2px;">Jan 23–30</div>
+                </div>
+                <div class="cd-pill" style="background:#0d9488;">
+                  <div style="font-size:26px;font-weight:900;line-height:1;">34</div>
+                  <div style="font-size:11px;font-weight:800;text-transform:uppercase;">Days</div>
+                </div>
+              </div>
+            </section>
+          </main>
+
+          <!-- VIEW 2: DEDICATED HOME CONTROL VIEW -->
+          <section id="view-home" class="view-panel hidden">
+            <div class="card hc-header">
+              <div style="font-size:26px;font-weight:800;letter-spacing:-0.02em;">Home Control</div>
+              <div id="hc-timer" class="reset-pill">Auto-returns in 2:00</div>
+            </div>
+            <div id="hc-host" class="hc-body scroll-y"></div>
+          </section>
+
+          <!-- ADD EVENT MODAL -->
+          <div id="modal-add" class="modal-bg">
+            <div class="modal-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
+                <h3 style="font-size:26px;font-weight:800;">Add Schedule Event</h3>
+                <button type="button" id="btn-close-add" style="font-size:28px;color:var(--text-3);">✕</button>
+              </div>
+              <form id="form-add-event">
+                <div class="field">
+                  <label>Event Title</label>
+                  <input id="ev-title" class="t-input" style="width:100%;" type="text" required placeholder="e.g., Ski Boot Fitting" />
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+                  <div class="field">
+                    <label>Person</label>
+                    <select id="ev-person" class="s-input" style="width:100%;">
+                      <option value="Family">Family</option>
+                      <option value="John">John</option>
+                      <option value="Sam">Sam</option>
+                      <option value="Kaylee">Kaylee</option>
+                      <option value="Olivia">Olivia</option>
+                      <option value="Henry">Henry</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label>Date</label>
+                    <input id="ev-date" class="t-input" style="width:100%;" type="date" value="2026-12-20" required />
+                  </div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+                  <div class="field">
+                    <label>Start Time</label>
+                    <input id="ev-start" class="t-input" style="width:100%;" type="time" value="16:00" />
+                  </div>
+                  <div class="field">
+                    <label>End Time</label>
+                    <input id="ev-end" class="t-input" style="width:100%;" type="time" value="17:30" />
+                  </div>
+                </div>
+                <div class="field" style="display:flex;align-items:center;gap:10px;">
+                  <input id="ev-allday" type="checkbox" style="width:22px;height:22px;accent-color:var(--accent);" />
+                  <label for="ev-allday" style="margin:0;text-transform:none;font-size:18px;">All-day event</label>
+                </div>
+                <div class="field">
+                  <label>Location</label>
+                  <input id="ev-loc" class="t-input" style="width:100%;" type="text" placeholder="e.g., Wash Park, Eldora" />
+                </div>
+                <div style="display:flex;justify-content:flex-end;gap:12px;margin-top:22px;">
+                  <button type="button" id="btn-cancel-add" class="btn-sm">Cancel</button>
+                  <button type="submit" class="btn-accent">Save Event</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- WEATHER & TRIP FORECASTS MODAL -->
+          <div id="modal-weather" class="modal-bg">
+            <div class="wx-modal-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <div>
+                  <h3 style="font-size:28px;font-weight:800;letter-spacing:-0.02em;">Weather &amp; Trip Forecasts</h3>
+                  <div style="font-size:16px;color:var(--text-2);margin-top:2px;">Home &amp; upcoming Schwarz family trips</div>
+                </div>
+                <button type="button" id="btn-close-weather" style="width:48px;height:48px;border-radius:14px;background:var(--bg-sub);border:1.5px solid var(--border);font-size:24px;color:var(--text-2);">✕</button>
+              </div>
+              <div id="wx-tabs" class="wx-tabs">
+                <button type="button" class="wx-tab active" data-wx-tab="denver">Denver, CO (Home)</button>
+                <button type="button" class="wx-tab" data-wx-tab="eldora">Nederland / Eldora</button>
+                <button type="button" class="wx-tab" data-wx-tab="turks">Turks &amp; Caicos</button>
+              </div>
+              <div id="wx-body" class="scroll-y" style="display:flex;flex-direction:column;gap:18px;padding-right:4px;"></div>
+            </div>
+          </div>
+
+          <!-- EVENT DETAILS MODAL -->
+          <div id="modal-event-detail" class="modal-bg">
+            <div class="modal-card" style="width:660px;">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px;">
+                <div style="display:flex;align-items:center;gap:12px;">
+                  <span id="ed-color-dot" style="width:20px;height:20px;border-radius:6px;flex-shrink:0;"></span>
+                  <h3 id="ed-title" style="font-size:28px;font-weight:800;line-height:1.15;">Event Title</h3>
+                </div>
+                <button type="button" id="btn-close-detail" style="width:46px;height:46px;border-radius:12px;background:var(--bg-sub);border:1.5px solid var(--border);font-size:22px;color:var(--text-2);flex-shrink:0;">✕</button>
+              </div>
+              <div id="ed-body" style="display:flex;flex-direction:column;gap:14px;"></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:26px;padding-top:18px;border-top:1.5px solid var(--border);">
+                <button type="button" id="btn-delete-event" class="btn-sm" style="color:var(--danger);border-color:rgba(239,68,68,0.45);background:rgba(239,68,68,0.12);">Delete Event</button>
+                <button type="button" id="btn-done-detail" class="btn-accent">Close</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- EXPANDED CHORES MODAL -->
+          <div id="modal-chores-exp" class="modal-bg">
+            <div class="exp-modal-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex:0 0 auto;">
+                <div>
+                  <h3 style="font-size:28px;font-weight:800;letter-spacing:-0.02em;">Daily Chores — Expanded View</h3>
+                  <div id="exp-chore-sub" style="font-size:16px;color:var(--text-2);margin-top:2px;">Tap any chore to mark it done</div>
+                </div>
+                <button type="button" id="btn-close-chores-exp" style="width:48px;height:48px;border-radius:14px;background:var(--bg-sub);border:1.5px solid var(--border);font-size:24px;color:var(--text-2);">✕</button>
+              </div>
+              <form id="exp-chore-form" class="add-form">
+                <input id="exp-chore-input" class="t-input" type="text" placeholder="Add a new chore..." />
+                <select id="exp-chore-kid" class="s-input">
+                  <option value="Kaylee">Kaylee</option>
+                  <option value="Olivia">Olivia</option>
+                  <option value="Henry">Henry</option>
+                </select>
+                <button type="submit" class="btn-accent">+ Add Chore</button>
+              </form>
+              <div id="exp-chores-body" class="exp-chores-grid"></div>
+            </div>
+          </div>
+
+          <!-- EXPANDED GROCERIES MODAL -->
+          <div id="modal-groc-exp" class="modal-bg">
+            <div class="exp-modal-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex:0 0 auto;">
+                <div>
+                  <h3 style="font-size:28px;font-weight:800;letter-spacing:-0.02em;">Shared Grocery &amp; Errands</h3>
+                  <div id="exp-groc-sub" style="font-size:16px;color:var(--text-2);margin-top:2px;">Full list view</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <button type="button" id="exp-btn-clear-groc" class="btn-sm" style="font-size:16px;padding:10px 16px;">Clear Done</button>
+                  <button type="button" id="btn-close-groc-exp" style="width:48px;height:48px;border-radius:14px;background:var(--bg-sub);border:1.5px solid var(--border);font-size:24px;color:var(--text-2);">✕</button>
+                </div>
+              </div>
+              <form id="exp-groc-form" class="add-form">
+                <input id="exp-groc-input" class="t-input" type="text" placeholder="Add grocery or errand item..." />
+                <select id="exp-groc-cat" class="s-input">
+                  <option value="Produce">Produce</option>
+                  <option value="Dairy & Cold">Dairy &amp; Cold</option>
+                  <option value="Pantry">Pantry</option>
+                  <option value="Costco">Costco</option>
+                </select>
+                <button type="submit" class="btn-accent">Add</button>
+              </form>
+              <div id="exp-groc-cats" class="cat-row"></div>
+              <div id="exp-groc-list" class="check-list scroll-y" style="gap:10px;padding-right:4px;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      /* =====================================================================
+         1. SAFE STORAGE + SCALING ENGINE (Fits 1080x1920 cleanly on any screen)
+         ===================================================================== */
+      const memStore = {};
+      const Store = {
+        get(k) { try { return window.localStorage.getItem(k); } catch (e) { return memStore[k] || null; } },
+        set(k, v) { try { window.localStorage.setItem(k, v); } catch (e) { memStore[k] = v; } }
+      };
+
+      const stage = document.getElementById('stage');
+      const bezel = document.getElementById('bezel');
+      let frameless = false;
+
+      function scaleFrame() {
+        const availW = stage.clientWidth;
+        const availH = stage.clientHeight;
+        const totalW = frameless ? 1080 : 1080 + 56 + 4;
+        const totalH = frameless ? 1920 : 1920 + 56 + 4;
+        const scale = Math.min((availW - 24) / totalW, (availH - 24) / totalH);
+        bezel.style.transform = `scale(${Math.max(0.1, scale)})`;
+      }
+
+      if (window.ResizeObserver) {
+        new ResizeObserver(scaleFrame).observe(stage);
+      }
+      window.addEventListener('resize', scaleFrame);
+      window.addEventListener('orientationchange', scaleFrame);
+
+      /* =====================================================================
+         2. CONSTANTS & INITIAL STATE
+         ===================================================================== */
+      const STATE_KEY = 'schwarz_apolo_27_v3';
+      const TODAY_ISO = '2026-12-20';
+      const API_URL = 'https://script.google.com/macros/s/AKfycbyZJn_7mdIMTHWKXbi0b2Z5F5JIix-ryE_mjbCGZdC3zbfHywPAn2ErtLAT-ECVAoXR/exec';
+      const API_KEY = 'schwarzWall2026xK9mP2';
+      const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+      const MSHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      const DOW = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+
+      const PEOPLE = {
+        John:   { hex: '#3b82f6', bg: 'rgba(59,130,246,0.22)', dark: '#93c5fd', light: '#1d4ed8' },
+        Sam:    { hex: '#14b8a6', bg: 'rgba(20,184,166,0.22)', dark: '#5eead4', light: '#0f766e' },
+        Kaylee: { hex: '#a855f7', bg: 'rgba(168,85,247,0.22)', dark: '#d8b4fe', light: '#7e22ce' },
+        Olivia: { hex: '#f43f5e', bg: 'rgba(244,63,94,0.22)',  dark: '#fda4af', light: '#be123c' },
+        Henry:  { hex: '#f59e0b', bg: 'rgba(245,158,11,0.22)', dark: '#fcd34d', light: '#b45309' },
+        Family: { hex: '#6366f1', bg: 'rgba(99,102,241,0.22)', dark: '#a5b4fc', light: '#4338ca' }
+      };
+
+      function parseISO(s) { const [y,m,d] = s.split('-').map(Number); return new Date(y, m - 1, d); }
+      function toISO(dt) { return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`; }
+      function startOfWeek(dt) { const d = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate()); d.setDate(d.getDate() - d.getDay()); return d; }
+      function fmtMMSS(s) { const c = Math.max(0, s); return `${Math.floor(c/60)}:${String(c%60).padStart(2,'0')}`; }
+      function fmtHour(h) { return h === 12 ? '12 PM' : h > 12 ? (h-12)+' PM' : h+' AM'; }
+      function fmtTimeDec(dec) {
+        const hrs = Math.floor(dec);
+        const mins = Math.round((dec - hrs) * 60);
+        const ampm = hrs >= 12 ? 'PM' : 'AM';
+        return `${hrs % 12 || 12}:${String(mins).padStart(2, '0')} ${ampm}`;
+      }
+
+      function defaultState() {
+        return {
+          view: 'hub',
+          calView: 'week',
+          anchorISO: TODAY_ISO,
+          person: 'All',
+          grocCat: 'All',
+          scene: 'Evening Cozy',
+          events: [
+            { id: 1, date: '2026-12-20', allDay: false, start: 10.0, end: 11.5, title: 'Kaylee Volleyball', person: 'Kaylee', loc: 'South Suburban' },
+            { id: 2, date: '2026-12-20', allDay: false, start: 14.25, end: 17.5, title: 'Broncos Game', person: 'John', loc: 'Living Room' },
+            { id: 3, date: '2026-12-20', allDay: false, start: 15.0, end: 16.5, title: 'Holiday Baking', person: 'Olivia', loc: 'Kitchen' },
+            { id: 4, date: '2026-12-21', allDay: true, title: 'Winter Break Starts', person: 'Family', loc: 'DPS' },
+            { id: 5, date: '2026-12-21', allDay: false, start: 9.0, end: 11.0, title: 'MillerKnoll Prep', person: 'Sam', loc: 'Home Studio' },
+            { id: 6, date: '2026-12-21', allDay: false, start: 15.5, end: 16.5, title: 'Piano Lesson', person: 'Olivia', loc: 'Wash Park' },
+            { id: 7, date: '2026-12-21', allDay: false, start: 16.5, end: 18.0, title: 'Soccer Scrimmage', person: 'Henry', loc: 'Bladium' },
+            { id: 8, date: '2026-12-22', allDay: false, start: 10.0, end: 12.0, title: 'Showroom Visit', person: 'Sam', loc: 'RiNo' },
+            { id: 9, date: '2026-12-22', allDay: false, start: 13.0, end: 14.5, title: 'Ski Gear Check', person: 'Henry', loc: 'Mudroom' },
+            { id: 10, date: '2026-12-23', allDay: true, title: 'Apolosign Delivery', person: 'Family', loc: 'Front Porch' },
+            { id: 11, date: '2026-12-23', allDay: false, start: 14.5, end: 16.5, title: 'Costco Cabin Run', person: 'John', loc: 'Sheridan' },
+            { id: 12, date: '2026-12-24', allDay: true, title: 'Christmas Eve', person: 'Family', loc: 'Denver' },
+            { id: 13, date: '2026-12-24', allDay: false, start: 17.5, end: 20.5, title: 'Christmas Eve Dinner', person: 'Sam', loc: 'Cherry Creek' },
+            { id: 14, date: '2026-12-25', allDay: true, title: 'Christmas Day', person: 'Family', loc: 'Home' },
+            { id: 15, date: '2026-12-25', allDay: false, start: 8.5, end: 11.5, title: 'Holiday Brunch', person: 'Olivia', loc: 'Kitchen' },
+            { id: 16, date: '2026-12-26', allDay: true, title: 'Eldora Ski Trip', person: 'Family', loc: 'Nederland, CO' },
+            { id: 17, date: '2026-12-26', allDay: false, start: 8.5, end: 12.0, title: 'Drive to Nederland', person: 'John', loc: 'Eldora' },
+            { id: 18, date: '2026-12-27', allDay: true, title: 'Eldora Ski Day 2', person: 'Family', loc: 'Eldora' },
+            { id: 19, date: '2026-12-28', allDay: true, title: 'Eldora Ski Day 3', person: 'Family', loc: 'Eldora' },
+            { id: 20, date: '2026-12-29', allDay: true, title: 'Eldora Ski Day 4', person: 'Family', loc: 'Eldora' },
+            { id: 21, date: '2026-12-30', allDay: true, title: 'Eldora Checkout', person: 'Family', loc: 'Nederland' },
+            { id: 22, date: '2026-12-14', allDay: false, start: 14.0, end: 17.0, title: 'Broncos Watch', person: 'John', loc: 'Home' },
+            { id: 23, date: '2026-12-09', allDay: false, start: 18.0, end: 20.0, title: 'Band Concert', person: 'Henry', loc: 'School' }
+          ],
+          chores: [
+            { id: 101, kid: 'Kaylee', task: 'Unload dishwasher', done: true },
+            { id: 102, kid: 'Kaylee', task: 'Pack ski gear bag', done: true },
+            { id: 103, kid: 'Kaylee', task: 'Clean bedroom floor', done: false },
+            { id: 104, kid: 'Olivia', task: 'Practice piano 20 min', done: true },
+            { id: 105, kid: 'Olivia', task: 'Wipe kitchen island', done: false },
+            { id: 106, kid: 'Olivia', task: 'Pack ski goggles', done: false },
+            { id: 107, kid: 'Henry', task: 'Feed Copper AM/PM', done: true },
+            { id: 108, kid: 'Henry', task: 'Pick up Lego bins', done: false },
+            { id: 109, kid: 'Henry', task: 'Match snow gloves', done: false }
+          ],
+          groceries: [
+            { id: 201, item: 'Honeycrisp apples', cat: 'Produce', done: false },
+            { id: 202, item: 'Avocados (bag)', cat: 'Produce', done: false },
+            { id: 203, item: 'Half & half', cat: 'Dairy & Cold', done: true },
+            { id: 204, item: 'Greek yogurt', cat: 'Dairy & Cold', done: false },
+            { id: 205, item: 'Sourdough loaf', cat: 'Pantry', done: false },
+            { id: 206, item: 'Kirkland coffee beans', cat: 'Costco', done: false }
+          ],
+          dimmers: [
+            { id: 'main', name: 'Main Floor', on: true, level: 70 },
+            { id: 'pendants', name: 'Kitchen Pendants', on: true, level: 55 },
+            { id: 'mudroom', name: 'Mudroom', on: false, level: 100 },
+            { id: 'porch', name: 'Front Porch', on: true, level: 100 },
+            { id: 'living', name: 'Living Room', on: true, level: 45 }
+          ],
+          mainTemp: 68,
+          upTemp: 66,
+          ervBoost: false,
+          playing: true,
+          volume: 46
+        };
+      }
+
+      let state = (function () {
+        const raw = Store.get(STATE_KEY);
+        const def = defaultState();
+        if (!raw) return def;
+        try { return Object.assign(def, JSON.parse(raw), { view: 'hub', person: 'All' }); } catch (e) { return def; }
+      })();
+
+      function save() { Store.set(STATE_KEY, JSON.stringify(state)); }
+      function toast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(el._t);
+        el._t = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      /* =====================================================================
+         2b. LIVE GOOGLE APPS SCRIPT SYNC (Two-way Sheets & Calendar)
+         ===================================================================== */
+      async function syncFromSheet(silent) {
+        try {
+          const res = await fetch(`${API_URL}?key=${encodeURIComponent(API_KEY)}`, { cache: 'no-store' });
+          const data = await res.json();
+          if (data.error) {
+            if (!silent) toast('Sync error: ' + data.error);
+            return;
+          }
+          if (Array.isArray(data.events)) state.events = data.events;
+          if (Array.isArray(data.chores)) state.chores = data.chores;
+          if (Array.isArray(data.groceries)) state.groceries = data.groceries;
+          save();
+          renderFilters();
+          renderCalendar();
+          renderChores();
+          renderGroceries();
+          if (document.getElementById('modal-chores-exp').classList.contains('open')) renderExpandedChores();
+          if (document.getElementById('modal-groc-exp').classList.contains('open')) renderExpandedGroceries();
+          if (!silent) toast('Synced with Google Sheet');
+        } catch (err) {
+          if (!silent) toast('Offline — using saved data');
+        }
+      }
+
+      async function postToSheet(payload) {
+        try {
+          const res = await fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(Object.assign({ key: API_KEY }, payload))
+          });
+          const data = await res.json();
+          if (data && Array.isArray(data.chores)) { state.chores = data.chores; renderChores(); renderFilters(); if (document.getElementById('modal-chores-exp').classList.contains('open')) renderExpandedChores(); }
+          if (data && Array.isArray(data.groceries)) { state.groceries = data.groceries; renderGroceries(); if (document.getElementById('modal-groc-exp').classList.contains('open')) renderExpandedGroceries(); }
+          if (data && Array.isArray(data.events)) { state.events = data.events; renderCalendar(); }
+          save();
+        } catch (err) {
+          toast('Could not reach Google Sheet');
+        }
+      }
+
+      /* =====================================================================
+         3. TIMERS (60s Person Filter Auto-Reset & 2:00 Home Control Auto-Return)
+         ===================================================================== */
+      let filterSec = 60, filterTimer = null;
+      function updateFilterPill() {
+        // Hidden per preference — auto-reset still runs quietly in the background
+      }
+      function startFilterTimer() {
+        clearInterval(filterTimer);
+        filterSec = 60;
+        updateFilterPill();
+        filterTimer = setInterval(() => {
+          if (state.person === 'All') { clearInterval(filterTimer); updateFilterPill(); return; }
+          filterSec--;
+          updateFilterPill();
+          if (filterSec <= 0) { setPerson('All'); toast('Filter reset to All'); }
+        }, 1000);
+      }
+      function setPerson(name) {
+        state.person = name;
+        if (name === 'All') { clearInterval(filterTimer); updateFilterPill(); }
+        else startFilterTimer();
+        renderFilters(); renderCalendar(); renderChores();
+      }
+
+      let hcSec = 120, hcTimer = null;
+      const ICON_HOME = `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V10"/><path d="M9 17h6"/><path d="M9 13h6"/></svg>`;
+      const ICON_CAL = `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`;
+
+      function switchView(v) {
+        state.view = v;
+        const isHome = v === 'home';
+        document.getElementById('view-hub').classList.toggle('hidden', isHome);
+        document.getElementById('filter-bar').classList.toggle('hidden', isHome);
+        document.getElementById('view-home').classList.toggle('hidden', !isHome);
+
+        const navBtn = document.getElementById('btn-home-view');
+        navBtn.classList.toggle('active', isHome);
+        navBtn.title = isHome ? 'Back to Family Hub' : 'Open Home Control';
+        navBtn.innerHTML = (isHome ? ICON_CAL : ICON_HOME) + `<span id="home-dot" class="dot" style="background:${state.dimmers.some(d => d.on) ? '#10b981' : '#71717a'};"></span>`;
+
+        clearInterval(hcTimer);
+        if (isHome) {
+          hcSec = 120;
+          document.getElementById('hc-timer').textContent = `Auto-returns in ${fmtMMSS(hcSec)}`;
+          hcTimer = setInterval(() => {
+            hcSec--;
+            document.getElementById('hc-timer').textContent = `Auto-returns in ${fmtMMSS(hcSec)}`;
+            if (hcSec <= 0) { switchView('hub'); toast('Returned to Family Hub'); }
+          }, 1000);
+          renderHome();
+        }
+      }
+
+      /* =====================================================================
+         4. RENDER FUNCTIONS
+         ===================================================================== */
+      function renderFilters() {
+        const names = ['All', 'John', 'Sam', 'Kaylee', 'Olivia', 'Henry'];
+        document.getElementById('person-pills').innerHTML = names.map(n => {
+          const dot = n !== 'All' ? `<span class="p-dot" style="background:${PEOPLE[n].hex};"></span>` : '';
+          let countHtml = '';
+          if (n === 'Kaylee' || n === 'Olivia' || n === 'Henry') {
+            const rem = state.chores.filter(c => c.kid === n && !c.done).length;
+            if (rem > 0) {
+              countHtml = ` <span style="opacity:0.75;font-weight:600;">(${rem})</span>`;
+            }
+          }
+          return `<button type="button" class="person-pill ${state.person === n ? 'active' : ''}" data-person="${n}">${dot}${n}${countHtml}</button>`;
+        }).join('');
+        updateFilterPill();
+      }
+
+      function renderCalendar() {
+        document.querySelectorAll('[data-cal-view]').forEach(b => b.classList.toggle('active', b.getAttribute('data-cal-view') === state.calView));
+        const host = document.getElementById('cal-host');
+        const anchor = parseISO(state.anchorISO);
+        const isDark = document.documentElement.classList.contains('dark');
+        const evs = state.events.filter(e => state.person === 'All' || e.person === state.person || (state.person !== 'All' && e.person === 'Family'));
+
+        if (state.calView === 'month') {
+          document.getElementById('cal-title').textContent = `${MONTHS[anchor.getMonth()]} ${anchor.getFullYear()}`;
+          const first = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
+          const gridStart = new Date(anchor.getFullYear(), anchor.getMonth(), 1 - first.getDay());
+          const daysInM = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0).getDate();
+          const rows = Math.ceil((first.getDay() + daysInM) / 7);
+          const head = DOW.map(d => `<div class="cal-head-cell"><span class="dow">${d}</span></div>`).join('');
+          let cells = '';
+          for (let i = 0; i < rows * 7; i++) {
+            const dt = new Date(gridStart); dt.setDate(gridStart.getDate() + i);
+            const iso = toISO(dt);
+            const dayEvs = evs.filter(e => e.date === iso).slice(0, 4);
+            const pills = dayEvs.map(e => {
+              const p = PEOPLE[e.person] || PEOPLE.Family;
+              return e.allDay
+                ? `<div class="m-pill" data-ev-id="${e.id}" style="background:${p.hex};color:#fff;">${e.title}</div>`
+                : `<div class="m-pill" data-ev-id="${e.id}" style="background:${p.bg};border-left-color:${p.hex};color:${isDark ? p.dark : p.light};">${e.title}</div>`;
+            }).join('');
+            cells += `<div class="month-cell ${dt.getMonth() !== anchor.getMonth() ? 'other' : ''}" data-mday="${iso}">
+              <span class="dnum ${iso === TODAY_ISO ? 'today' : ''}" style="width:28px;height:28px;font-size:15px;">${dt.getDate()}</span>${pills}</div>`;
+          }
+          host.innerHTML = `<div class="month-head">${head}</div><div class="month-body" style="grid-template-rows:repeat(${rows},minmax(0,1fr));">${cells}</div>`;
+          return;
+        }
+
+        // Week View (7 days, zero-scroll 6 AM - 10 PM)
+        const ws = startOfWeek(anchor);
+        const we = new Date(ws); we.setDate(ws.getDate() + 6);
+        document.getElementById('cal-title').textContent = ws.getMonth() === we.getMonth()
+          ? `${MSHORT[ws.getMonth()]} ${ws.getDate()} – ${MSHORT[we.getMonth()]} ${we.getDate()}, ${we.getFullYear()}`
+          : `${MSHORT[ws.getMonth()]} ${ws.getDate()} – ${MSHORT[we.getMonth()]} ${we.getDate()}`;
+
+        const days = Array.from({ length: 7 }, (_, i) => {
+          const dt = new Date(ws); dt.setDate(ws.getDate() + i);
+          return { iso: toISO(dt), dow: DOW[i], num: dt.getDate() };
+        });
+
+        const startH = 6, endH = 22, span = endH - startH;
+        const nowPct = ((14 + 50/60 - startH) / span) * 100;
+
+        const headCells = days.map(d => `<div class="cal-head-cell"><span class="dow ${d.iso === TODAY_ISO ? 'today' : ''}">${d.dow}</span><span class="dnum ${d.iso === TODAY_ISO ? 'today' : ''}">${d.num}</span></div>`).join('');
+        const allCells = days.map(d => `<div class="allday-cell">${evs.filter(e => e.date === d.iso && e.allDay).map(e => `<div class="allday-chip" data-ev-id="${e.id}" style="background:${(PEOPLE[e.person]||PEOPLE.Family).hex};">${e.title}</div>`).join('')}</div>`).join('');
+        let axis = '';
+        for (let h = startH; h < endH; h++) axis += `<div class="axis-cell"><span>${fmtHour(h)}</span></div>`;
+
+        const cols = days.map(d => {
+          let slots = '';
+          for (let h = startH; h < endH; h++) slots += `<div class="hr-slot"></div>`;
+          const blocks = evs.filter(e => e.date === d.iso && !e.allDay).map(e => {
+            const top = ((Math.max(startH, e.start) - startH) / span) * 100;
+            const ht = Math.max(4.5, ((Math.min(endH, e.end) - Math.max(startH, e.start)) / span) * 100);
+            const p = PEOPLE[e.person] || PEOPLE.Family;
+            return `<div class="ev-block" data-ev-id="${e.id}" style="top:${top}%;height:calc(${ht}% - 2px);background:${p.bg};border-left-color:${p.hex};color:${isDark ? p.dark : p.light};">
+              <div class="ev-title">${e.title}</div>
+              ${ht >= 7 && e.loc ? `<div class="ev-sub">${e.loc}</div>` : ''}
+            </div>`;
+          }).join('');
+          return `<div class="day-col">${slots}${blocks}${d.iso === TODAY_ISO ? `<div class="now-line" style="top:${nowPct}%;"></div>` : ''}</div>`;
+        }).join('');
+
+        host.innerHTML = `<div class="cal-head-row"><div style="font-size:11px;font-weight:800;color:var(--text-3);display:flex;align-items:flex-end;justify-content:flex-end;padding:0 8px 8px;">MST</div>${headCells}</div>
+          <div class="cal-allday-row"><div style="font-size:10px;font-weight:800;color:var(--text-3);display:flex;align-items:center;justify-content:flex-end;padding-right:8px;">ALL</div>${allCells}</div>
+          <div class="cal-body-grid"><div class="axis-col">${axis}</div>${cols}</div>`;
+      }
+
+      function renderChores() {
+        const pf = state.person;
+        const badge = document.getElementById('chore-badge');
+        const list = document.getElementById('chore-list');
+        if (pf === 'John' || pf === 'Sam') {
+          badge.textContent = pf; badge.style.background = PEOPLE[pf].hex; badge.style.color = '#fff';
+          document.getElementById('chore-stat').textContent = 'Schedule Only';
+          document.getElementById('chore-bar').style.width = '0%';
+          list.innerHTML = `<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--text-2);font-size:20px;background:var(--bg-sub);border-radius:16px;border:1.5px dashed var(--border);"><strong>No chores assigned</strong><span style="margin-top:6px;">Personal schedule only for ${pf}.</span></div>`;
+          return;
+        }
+        const items = pf === 'All' ? state.chores : state.chores.filter(c => c.kid === pf);
+        const done = items.filter(c => c.done).length;
+        const pct = items.length ? Math.round((done / items.length) * 100) : 0;
+        badge.textContent = pf === 'All' ? 'All Kids' : pf;
+        badge.style.background = pf === 'All' ? 'var(--bg-pill)' : PEOPLE[pf].hex;
+        badge.style.color = pf === 'All' ? 'var(--text-2)' : '#fff';
+        document.getElementById('chore-stat').textContent = `${done}/${items.length} • ${pct}%`;
+        document.getElementById('chore-bar').style.width = `${pct}%`;
+        list.innerHTML = items.map(c => `<button type="button" class="check-row ${c.done ? 'done' : ''}" data-chore="${c.id}">
+          <span class="cbox">${c.done ? '✓' : ''}</span>
+          <span class="clabel">${c.task}</span>
+          <span class="badge" style="background:${PEOPLE[c.kid].hex};color:#fff;">${c.kid}</span>
+        </button>`).join('');
+      }
+
+      function renderGroceries() {
+        const cats = ['All', 'Produce', 'Dairy & Cold', 'Pantry', 'Costco'];
+        document.getElementById('groc-cats').innerHTML = cats.map(c => `<button type="button" class="cat-chip ${state.grocCat === c ? 'active' : ''}" data-gcat="${c}">${c}</button>`).join('');
+        const items = state.groceries.filter(g => state.grocCat === 'All' || g.cat === state.grocCat);
+        document.getElementById('groc-list').innerHTML = items.length
+          ? items.map(g => `<button type="button" class="check-row ${g.done ? 'done' : ''}" data-groc="${g.id}">
+              <span class="cbox">${g.done ? '✓' : ''}</span>
+              <span class="clabel">${g.item}</span>
+              <span class="badge" style="background:var(--bg-pill);color:var(--text-2);">${g.cat}</span>
+            </button>`).join('')
+          : `<div style="padding:28px;text-align:center;font-size:19px;color:var(--text-3);">All caught up!</div>`;
+      }
+
+      function renderHome() {
+        document.getElementById('home-dot').style.background = state.dimmers.some(d => d.on) ? '#10b981' : '#71717a';
+        const scenes = [['All Off','🌑'],['Evening Cozy','🌆'],['Movie Night','🎬'],['Away','🚗']];
+        document.getElementById('hc-host').innerHTML = `
+          <div class="card hc-card">
+            <div class="hc-label"><span>Quick Scenes</span><span>Lutron &amp; Audio</span></div>
+            <div class="scenes-grid">${scenes.map(([s,ic]) => `<button type="button" class="scene-btn ${state.scene === s ? 'active' : ''}" data-scene="${s}"><span style="font-size:34px;">${ic}</span><span>${s}</span></button>`).join('')}</div>
+          </div>
+
+          <div class="card hc-card">
+            <div class="hc-label"><span>Lutron Caseta Diva Dimmers</span><span>${state.dimmers.filter(d=>d.on).length}/${state.dimmers.length} On</span></div>
+            <div class="dimmers-grid">${state.dimmers.map(d => `<div class="dimmer-box ${d.on ? 'on' : ''}">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <div><div style="font-size:23px;font-weight:800;">${d.name}</div><div style="font-size:16px;color:var(--text-2);margin-top:2px;">${d.on ? d.level+'% Brightness' : 'Off'}</div></div>
+                <button type="button" class="toggle ${d.on ? 'on' : ''}" data-dtog="${d.id}"><span class="toggle-knob"></span></button>
+              </div>
+              <input type="range" class="slider" min="5" max="100" value="${d.level}" data-dslide="${d.id}" />
+            </div>`).join('')}</div>
+          </div>
+
+          <div class="hvac-grid">
+            <div class="card hc-card" style="gap:12px;">
+              <div class="hc-label"><span>Main Floor Nest</span></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <button type="button" class="step-btn" data-temp="main:-1">−</button>
+                <span style="font-size:44px;font-weight:900;">${state.mainTemp}°</span>
+                <button type="button" class="step-btn" data-temp="main:1">+</button>
+              </div>
+            </div>
+            <div class="card hc-card" style="gap:12px;">
+              <div class="hc-label"><span>Upstairs Nest</span></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <button type="button" class="step-btn" data-temp="up:-1">−</button>
+                <span style="font-size:44px;font-weight:900;">${state.upTemp}°</span>
+                <button type="button" class="step-btn" data-temp="up:1">+</button>
+              </div>
+            </div>
+            <div class="card hc-card" style="gap:14px;justify-content:space-between;">
+              <div class="hc-label"><span>Panasonic ERV</span></div>
+              <button type="button" id="btn-erv" class="btn-accent" style="width:100%;padding:16px;font-size:21px;background:${state.ervBoost ? '#10b981' : 'var(--bg-sub)'};color:${state.ervBoost ? '#052e16' : 'var(--text)'};border:1.5px solid var(--border);">${state.ervBoost ? 'Boost Active' : 'Start Boost'}</button>
+            </div>
+          </div>
+
+          <div class="card hc-card" style="background:linear-gradient(135deg,#181f2c,#10141d);color:#f4f4f5;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <div style="font-size:14px;font-weight:800;color:#34d399;text-transform:uppercase;letter-spacing:0.06em;">WiiM Amp • Spotify Connect</div>
+                <div style="font-size:28px;font-weight:800;margin-top:4px;">Skating — Vince Guaraldi Trio</div>
+              </div>
+              <button type="button" id="btn-play" class="btn-accent" style="background:#10b981;color:#052e16;padding:14px 26px;font-size:21px;">${state.playing ? '⏸ Pause' : '▶ Play'}</button>
+            </div>
+            <div style="display:flex;align-items:center;gap:16px;margin-top:6px;">
+              <span style="font-size:18px;font-weight:700;color:#a1a1aa;white-space:nowrap;">Vol ${state.volume}%</span>
+              <input type="range" class="slider" min="0" max="100" value="${state.volume}" id="vol-slider" />
+            </div>
+          </div>
+        `;
+      }
+
+      /* =====================================================================
+         5. EVENT WIRING
+         ===================================================================== */
+      document.addEventListener('click', (e) => {
+        if (state.view === 'hub' && state.person !== 'All') filterSec = 60;
+        if (state.view === 'home') hcSec = 120;
+
+        const evEl = e.target.closest('[data-ev-id]');
+        if (evEl) {
+          openEventDetail(Number(evEl.getAttribute('data-ev-id')));
+          return;
+        }
+
+        const pBtn = e.target.closest('[data-person]');
+        if (pBtn) { const p = pBtn.getAttribute('data-person'); setPerson(state.person === p && p !== 'All' ? 'All' : p); return; }
+
+        const cv = e.target.closest('[data-cal-view]');
+        if (cv) { state.calView = cv.getAttribute('data-cal-view'); save(); renderCalendar(); return; }
+
+        const mday = e.target.closest('[data-mday]');
+        if (mday) { state.anchorISO = mday.getAttribute('data-mday'); state.calView = 'week'; renderCalendar(); return; }
+
+        const ch = e.target.closest('[data-chore]');
+        if (ch) {
+          const item = state.chores.find(c => String(c.id) === String(ch.getAttribute('data-chore')));
+          if (item) {
+            item.done = !item.done;
+            save();
+            renderChores();
+            renderFilters();
+            if (document.getElementById('modal-chores-exp').classList.contains('open')) renderExpandedChores();
+            if (item.row) postToSheet({ action: 'toggleChore', row: item.row, kid: item.kid, task: item.task, isOneTime: Boolean(item.isOneTime), done: item.done });
+          }
+          return;
+        }
+
+        const gc = e.target.closest('[data-gcat]');
+        if (gc) {
+          state.grocCat = gc.getAttribute('data-gcat');
+          save();
+          renderGroceries();
+          if (document.getElementById('modal-groc-exp').classList.contains('open')) renderExpandedGroceries();
+          return;
+        }
+
+        const gr = e.target.closest('[data-groc]');
+        if (gr) {
+          const item = state.groceries.find(g => String(g.id) === String(gr.getAttribute('data-groc')));
+          if (item) {
+            item.done = !item.done;
+            save();
+            renderGroceries();
+            if (document.getElementById('modal-groc-exp').classList.contains('open')) renderExpandedGroceries();
+            if (item.row) postToSheet({ action: 'toggleGrocery', row: item.row, done: item.done });
+          }
+          return;
+        }
+
+        const sc = e.target.closest('[data-scene]');
+        if (sc) {
+          state.scene = sc.getAttribute('data-scene');
+          if (state.scene === 'All Off' || state.scene === 'Away') state.dimmers.forEach(d => d.on = false);
+          else if (state.scene === 'Evening Cozy') state.dimmers.forEach(d => { d.on = true; d.level = 60; });
+          else if (state.scene === 'Movie Night') state.dimmers.forEach(d => { d.on = d.id === 'pendants' || d.id === 'living'; d.level = 20; });
+          save(); renderHome(); toast(`Scene: ${state.scene}`); return;
+        }
+
+        const dtog = e.target.closest('[data-dtog]');
+        if (dtog) { const d = state.dimmers.find(x => x.id === dtog.getAttribute('data-dtog')); if (d) { d.on = !d.on; save(); renderHome(); } return; }
+
+        const tBtn = e.target.closest('[data-temp]');
+        if (tBtn) {
+          const [zone, delta] = tBtn.getAttribute('data-temp').split(':');
+          if (zone === 'main') state.mainTemp = Math.max(58, Math.min(78, state.mainTemp + Number(delta)));
+          else state.upTemp = Math.max(58, Math.min(78, state.upTemp + Number(delta)));
+          save(); renderHome(); return;
+        }
+
+        if (e.target.closest('#btn-erv')) { state.ervBoost = !state.ervBoost; save(); renderHome(); toast(state.ervBoost ? 'ERV Boost Active' : 'ERV Boost Off'); return; }
+        if (e.target.closest('#btn-play')) { state.playing = !state.playing; save(); renderHome(); return; }
+      });
+
+      document.addEventListener('input', (e) => {
+        const ds = e.target.closest('[data-dslide]');
+        if (ds) { const d = state.dimmers.find(x => x.id === ds.getAttribute('data-dslide')); if (d) { d.level = Number(ds.value); d.on = d.level > 0; save(); renderHome(); } }
+        if (e.target.id === 'vol-slider') { state.volume = Number(e.target.value); save(); }
+      });
+
+      document.getElementById('btn-theme').addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        document.getElementById('btn-theme').textContent = isDark ? '☀ Warm Light' : '🌙 Dark Mode';
+        renderCalendar();
+      });
+
+      document.getElementById('btn-fullscreen').addEventListener('click', () => {
+        frameless = !frameless;
+        bezel.classList.toggle('frameless', frameless);
+        document.getElementById('btn-fullscreen').textContent = frameless ? '▣ Show Frame' : '⛶ Full Screen';
+        scaleFrame();
+      });
+      document.getElementById('btn-home-view').addEventListener('click', () => {
+        switchView(state.view === 'home' ? 'hub' : 'home');
+      });
+
+      document.getElementById('cal-prev').addEventListener('click', () => {
+        const d = parseISO(state.anchorISO);
+        state.calView === 'month' ? d.setMonth(d.getMonth() - 1) : d.setDate(d.getDate() - 7);
+        state.anchorISO = toISO(d); renderCalendar();
+      });
+      document.getElementById('cal-today').addEventListener('click', () => { state.anchorISO = TODAY_ISO; renderCalendar(); });
+      document.getElementById('cal-next').addEventListener('click', () => {
+        const d = parseISO(state.anchorISO);
+        state.calView === 'month' ? d.setMonth(d.getMonth() + 1) : d.setDate(d.getDate() + 7);
+        state.anchorISO = toISO(d); renderCalendar();
+      });
+
+      document.getElementById('groc-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('groc-input');
+        const val = inp.value.trim();
+        const cat = document.getElementById('groc-cat').value;
+        if (!val) return;
+        state.groceries.unshift({ id: Date.now(), item: val, cat, done: false });
+        inp.value = ''; save(); renderGroceries(); toast('Added grocery item');
+        postToSheet({ action: 'addGrocery', item: val, cat });
+      });
+      document.getElementById('btn-clear-groc').addEventListener('click', () => {
+        state.groceries = state.groceries.filter(g => !g.done); save(); renderGroceries(); toast('Cleared done items');
+        postToSheet({ action: 'clearDoneGroceries' });
+      });
+
+      document.getElementById('btn-open-add').addEventListener('click', () => document.getElementById('modal-add').classList.add('open'));
+      document.getElementById('btn-close-add').addEventListener('click', () => document.getElementById('modal-add').classList.remove('open'));
+      document.getElementById('btn-cancel-add').addEventListener('click', () => document.getElementById('modal-add').classList.remove('open'));
+      document.getElementById('form-add-event').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = document.getElementById('ev-title').value.trim();
+        const [sh, sm] = (document.getElementById('ev-start').value || '16:00').split(':').map(Number);
+        const [eh, em] = (document.getElementById('ev-end').value || '17:30').split(':').map(Number);
+        const newEv = {
+          id: Date.now(),
+          date: document.getElementById('ev-date').value || TODAY_ISO,
+          allDay: document.getElementById('ev-allday').checked,
+          start: sh + (sm||0)/60,
+          end: Math.max(sh + (sm||0)/60 + 0.5, eh + (em||0)/60),
+          title,
+          person: document.getElementById('ev-person').value,
+          loc: document.getElementById('ev-loc').value.trim() || 'Denver'
+        };
+        state.events.push(newEv);
+        save(); document.getElementById('modal-add').classList.remove('open'); document.getElementById('form-add-event').reset();
+        document.getElementById('ev-date').value = TODAY_ISO; renderCalendar(); toast(`Added "${title}"`);
+        postToSheet({ action: 'addEvent', ...newEv });
+      });
+
+      function updateClock() {
+        const n = new Date(); const h = n.getHours();
+        document.getElementById('live-time').textContent = `${h%12||12}:${String(n.getMinutes()).padStart(2,'0')}`;
+        document.getElementById('live-ampm').textContent = h >= 12 ? 'PM' : 'AM';
+      }
+
+      /* =====================================================================
+         6. WEATHER & TRIP FORECASTS MODAL
+         ===================================================================== */
+      const WX_DATA = {
+        denver: {
+          title: 'Denver, CO (Home)',
+          sub: 'Sunday, Dec 20 • Wash Park Area',
+          temp: '38°F',
+          cond: 'Mostly Sunny',
+          icon: '☀️',
+          bg: 'linear-gradient(135deg, rgba(245,158,11,0.18), rgba(217,119,6,0.06))',
+          border: 'rgba(245,158,11,0.45)',
+          metrics: [
+            ['Wind', '8 mph W'],
+            ['Humidity', '34%'],
+            ['UV Index', '3 Mod'],
+            ['Feels Like', '34°F']
+          ],
+          note: null,
+          hourly: [
+            ['5 PM','🌤','36°'],['6 PM','🌙','31°'],['7 PM','🌙','29°'],['8 PM','🌙','27°'],
+            ['9 PM','🌙','26°'],['10 PM','🌙','25°'],['11 PM','🌙','24°'],['12 AM','🌙','23°']
+          ],
+          dailyLabel: '7-Day Forecast',
+          daily: [
+            ['Today','☀️','Mostly Sunny','0%','41° / 21°'],
+            ['Mon, Dec 21','🌤','Partly Cloudy','5%','45° / 24°'],
+            ['Tue, Dec 22','☀️','Sunny & Mild','0%','48° / 26°'],
+            ['Wed, Dec 23','⛅','Mostly Cloudy','15%','42° / 23°'],
+            ['Thu, Dec 24','🌨','PM Snow Showers','45%','34° / 18°'],
+            ['Fri, Dec 25','🌤','Crisp & Sunny','10%','37° / 19°'],
+            ['Sat, Dec 26','❄️','Mountain Flurries','25%','39° / 20°']
+          ]
+        },
+        eldora: {
+          title: 'Nederland / Eldora (Dec 26–30)',
+          sub: 'Ski Trip Forecast • Base 9,200 ft / Summit 10,800 ft',
+          temp: '26°F',
+          cond: '6" Fresh • 38" Base',
+          icon: '🎿',
+          bg: 'linear-gradient(135deg, rgba(14,165,233,0.20), rgba(2,132,199,0.06))',
+          border: 'rgba(14,165,233,0.45)',
+          metrics: [
+            ['Fresh Snow', '6" (24h)'],
+            ['Base Depth', '38"'],
+            ['Summit Temp', '18°F'],
+            ['Wind / Gusts', '16 mph W']
+          ],
+          note: '💡 Summit vs. Base: Expect 6–8°F colder at the top of Alpenglow lift with brisk afternoon ridge gusts. Good visibility through midday Dec 26–28; pack goggles for low-light flurries on Dec 29.',
+          hourly: [
+            ['8 AM','❄️','19°'],['9 AM','🌨','21°'],['10 AM','🌨','23°'],['11 AM','⛅','25°'],
+            ['12 PM','🌤','26°'],['1 PM','🌤','26°'],['2 PM','⛅','24°'],['3 PM','❄️','21°']
+          ],
+          dailyLabel: 'Trip Forecast (Dec 26–30)',
+          daily: [
+            ['Sat, Dec 26','🌨','AM Powder • 3"', '65%','26° / 12°'],
+            ['Sun, Dec 27','☀️','Bluebird Ski Day','10%','28° / 14°'],
+            ['Mon, Dec 28','🌤','Partly Sunny','15%','30° / 15°'],
+            ['Tue, Dec 29','❄️','Snow Showers • 4"','70%','24° / 10°'],
+            ['Wed, Dec 30','⛅','Clearing AM / Travel','25%','27° / 11°']
+          ]
+        },
+        turks: {
+          title: 'Turks & Caicos (Jan 23–30)',
+          sub: 'Grace Bay • Extended Beach Outlook',
+          temp: '82°F',
+          cond: 'Mostly Sunny & Breezy',
+          icon: '🏝️',
+          bg: 'linear-gradient(135deg, rgba(20,184,166,0.20), rgba(13,148,136,0.06))',
+          border: 'rgba(20,184,166,0.45)',
+          metrics: [
+            ['Water Temp', '79°F'],
+            ['Trade Breeze', '14 mph E'],
+            ['UV Index', '8 Very High'],
+            ['Rain Chance', '15% Brief']
+          ],
+          note: '💡 Typical late-January outlook: Warm ocean swimming (~79°F), steady easterly trade winds, and brief passing morning showers that clear fast. Reef-safe SPF 50+ recommended.',
+          hourly: [
+            ['9 AM','🌤','78°'],['10 AM','☀️','80°'],['11 AM','☀️','81°'],['12 PM','☀️','82°'],
+            ['1 PM','☀️','82°'],['2 PM','☀️','82°'],['3 PM','🌤','81°'],['4 PM','🌤','80°']
+          ],
+          dailyLabel: 'Trip Outlook (Jan 23–30)',
+          daily: [
+            ['Sat, Jan 23','☀️','Sunny Arrival','10%','82° / 73°'],
+            ['Sun, Jan 24','☀️','Clear & Breezy','10%','83° / 74°'],
+            ['Mon, Jan 25','🌤','Passing AM Shower','20%','81° / 73°'],
+            ['Tue, Jan 26','☀️','Beach Perfect','5%','82° / 74°'],
+            ['Wed, Jan 27','☀️','Mostly Sunny','10%','83° / 74°'],
+            ['Thu, Jan 28','🌤','Light Trade Winds','15%','82° / 73°'],
+            ['Fri, Jan 29','☀️','Sunny & Warm','10%','83° / 74°'],
+            ['Sat, Jan 30','☀️','Bright Departure','10%','82° / 73°']
+          ]
+        }
+      };
+
+      let activeWxTab = 'denver';
+      function renderWeatherModal(tab) {
+        if (tab) activeWxTab = tab;
+        const d = WX_DATA[activeWxTab] || WX_DATA.denver;
+        document.querySelectorAll('[data-wx-tab]').forEach(b => b.classList.toggle('active', b.getAttribute('data-wx-tab') === activeWxTab));
+        document.getElementById('wx-body').innerHTML = `
+          <div class="wx-hero" style="background:${d.bg};border-color:${d.border};">
+            <div>
+              <div style="font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-2);">${d.sub}</div>
+              <div style="font-size:68px;font-weight:900;line-height:1.05;margin-top:6px;">${d.temp}</div>
+              <div style="font-size:24px;font-weight:800;margin-top:4px;">${d.cond}</div>
+            </div>
+            <div style="font-size:96px;line-height:1;">${d.icon}</div>
+          </div>
+
+          <div class="wx-metrics">
+            ${d.metrics.map(([l,v]) => `<div class="wx-metric"><div class="wx-metric-label">${l}</div><div class="wx-metric-val">${v}</div></div>`).join('')}
+          </div>
+
+          ${d.note ? `<div style="padding:14px 18px;border-radius:16px;background:var(--bg-sub);border:1.5px solid var(--border);font-size:17px;line-height:1.45;color:var(--text-2);">${d.note}</div>` : ''}
+
+          <div>
+            <div style="font-size:14px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-3);margin-bottom:10px;">Hourly Strip</div>
+            <div class="wx-hourly">
+              ${d.hourly.map(([t,ic,tmp]) => `<div class="wx-hr-cell"><span style="font-size:14px;font-weight:700;color:var(--text-2);">${t}</span><span style="font-size:26px;">${ic}</span><span style="font-size:18px;font-weight:800;">${tmp}</span></div>`).join('')}
+            </div>
+          </div>
+
+          <div>
+            <div style="font-size:14px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-3);margin-bottom:10px;">${d.dailyLabel}</div>
+            <div class="wx-daily-list">
+              ${d.daily.map(([day,ic,cond,pop,hl]) => `<div class="wx-day-row">
+                <span>${day}</span>
+                <span style="font-size:26px;text-align:center;">${ic}</span>
+                <span style="color:var(--text-2);font-weight:600;">${cond}</span>
+                <span style="color:#38bdf8;font-size:16px;text-align:right;">💧 ${pop}</span>
+                <span style="text-align:right;font-weight:800;">${hl}</span>
+              </div>`).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      function openWeatherModal(tab) {
+        if (state.view === 'hub' && state.person !== 'All') filterSec = 60;
+        if (state.view === 'home') hcSec = 120;
+        renderWeatherModal(tab);
+        document.getElementById('modal-weather').classList.add('open');
+      }
+      function closeWeatherModal() {
+        document.getElementById('modal-weather').classList.remove('open');
+      }
+
+      document.getElementById('btn-weather-pill').addEventListener('click', () => openWeatherModal('denver'));
+      document.getElementById('btn-close-weather').addEventListener('click', closeWeatherModal);
+      document.getElementById('modal-weather').addEventListener('click', (e) => {
+        if (e.target.id === 'modal-weather') closeWeatherModal();
+      });
+      document.getElementById('wx-tabs').addEventListener('click', (e) => {
+        const t = e.target.closest('[data-wx-tab]');
+        if (t) renderWeatherModal(t.getAttribute('data-wx-tab'));
+      });
+
+      /* =====================================================================
+         7. EVENT DETAILS MODAL
+         ===================================================================== */
+      let activeEventId = null;
+      function openEventDetail(id) {
+        const ev = state.events.find(x => x.id === id);
+        if (!ev) return;
+        activeEventId = id;
+        const p = PEOPLE[ev.person] || PEOPLE.Family;
+        const dt = parseISO(ev.date);
+        const dateLabel = `${DOW[dt.getDay()]}, ${MONTHS[dt.getMonth()]} ${dt.getDate()}, ${dt.getFullYear()}`;
+        const timeLabel = ev.allDay ? 'All-day event' : `${fmtTimeDec(ev.start)} – ${fmtTimeDec(ev.end)}`;
+
+        document.getElementById('ed-color-dot').style.background = p.hex;
+        document.getElementById('ed-title').textContent = ev.title;
+        document.getElementById('ed-body').innerHTML = `
+          <div style="display:flex;align-items:center;gap:14px;font-size:20px;color:var(--text);">
+            <span style="font-size:24px;">🕒</span>
+            <div>
+              <div style="font-weight:700;">${dateLabel}</div>
+              <div style="font-size:18px;color:var(--text-2);margin-top:2px;">${timeLabel}</div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:14px;font-size:20px;color:var(--text);">
+            <span style="font-size:24px;">📍</span>
+            <span style="font-weight:600;">${ev.loc || 'No location specified'}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:14px;font-size:20px;color:var(--text);">
+            <span style="font-size:24px;">👤</span>
+            <span class="badge" style="background:${p.hex};color:#fff;font-size:16px;padding:6px 14px;">${ev.person}</span>
+          </div>
+        `;
+        document.getElementById('modal-event-detail').classList.add('open');
+      }
+      function closeEventDetail() {
+        document.getElementById('modal-event-detail').classList.remove('open');
+        activeEventId = null;
+      }
+
+      document.getElementById('btn-close-detail').addEventListener('click', closeEventDetail);
+      document.getElementById('btn-done-detail').addEventListener('click', closeEventDetail);
+      document.getElementById('modal-event-detail').addEventListener('click', (e) => {
+        if (e.target.id === 'modal-event-detail') closeEventDetail();
+      });
+      document.getElementById('btn-delete-event').addEventListener('click', () => {
+        if (activeEventId == null) return;
+        const ev = state.events.find(x => x.id === activeEventId);
+        state.events = state.events.filter(x => x.id !== activeEventId);
+        save();
+        closeEventDetail();
+        renderCalendar();
+        if (ev) toast(`Deleted "${ev.title}"`);
+      });
+
+      /* =====================================================================
+         8. EXPANDED CHORES & GROCERIES MODALS
+         ===================================================================== */
+      function renderExpandedChores() {
+        const kids = ['Kaylee', 'Olivia', 'Henry'];
+        const doneTotal = state.chores.filter(c => c.done).length;
+        document.getElementById('exp-chore-sub').textContent = `${doneTotal}/${state.chores.length} completed today • Tap any item to toggle`;
+        document.getElementById('exp-chores-body').innerHTML = kids.map(kid => {
+          const items = state.chores.filter(c => c.kid === kid);
+          const done = items.filter(c => c.done).length;
+          const pct = items.length ? Math.round((done / items.length) * 100) : 0;
+          return `<div class="exp-kid-col">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <span class="badge" style="background:${PEOPLE[kid].hex};color:#fff;font-size:18px;padding:6px 14px;">${kid}</span>
+              <span style="font-size:17px;font-weight:800;color:var(--ok);">${done}/${items.length}</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" style="width:${pct}%;"></div></div>
+            <div class="check-list scroll-y">
+              ${items.length ? items.map(c => `<button type="button" class="check-row ${c.done ? 'done' : ''}" data-chore="${c.id}" style="padding:14px 12px;">
+                <span class="cbox">${c.done ? '✓' : ''}</span>
+                <span class="clabel" style="font-size:18px;">${c.task}</span>
+              </button>`).join('') : `<div style="padding:18px;text-align:center;color:var(--text-3);font-size:17px;">No chores</div>`}
+            </div>
+          </div>`;
+        }).join('');
+      }
+
+      function renderExpandedGroceries() {
+        const cats = ['All', 'Produce', 'Dairy & Cold', 'Pantry', 'Costco'];
+        document.getElementById('exp-groc-cats').innerHTML = cats.map(c => `<button type="button" class="cat-chip ${state.grocCat === c ? 'active' : ''}" data-gcat="${c}" style="font-size:17px;padding:8px 16px;">${c}</button>`).join('');
+        const items = state.groceries.filter(g => state.grocCat === 'All' || g.cat === state.grocCat);
+        const remaining = state.groceries.filter(g => !g.done).length;
+        document.getElementById('exp-groc-sub').textContent = `${remaining} remaining • ${state.groceries.length} total items`;
+        document.getElementById('exp-groc-list').innerHTML = items.length
+          ? items.map(g => `<button type="button" class="check-row ${g.done ? 'done' : ''}" data-groc="${g.id}" style="padding:16px 18px;">
+              <span class="cbox">${g.done ? '✓' : ''}</span>
+              <span class="clabel" style="font-size:22px;">${g.item}</span>
+              <span class="badge" style="background:var(--bg-pill);color:var(--text-2);font-size:15px;">${g.cat}</span>
+            </button>`).join('')
+          : `<div style="padding:40px;text-align:center;font-size:22px;color:var(--text-3);">All caught up!</div>`;
+      }
+
+      document.getElementById('btn-expand-chores').addEventListener('click', () => {
+        renderExpandedChores();
+        document.getElementById('modal-chores-exp').classList.add('open');
+      });
+      document.getElementById('btn-close-chores-exp').addEventListener('click', () => {
+        document.getElementById('modal-chores-exp').classList.remove('open');
+      });
+      document.getElementById('modal-chores-exp').addEventListener('click', (e) => {
+        if (e.target.id === 'modal-chores-exp') document.getElementById('modal-chores-exp').classList.remove('open');
+      });
+      document.getElementById('exp-chore-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('exp-chore-input');
+        const task = inp.value.trim();
+        const kid = document.getElementById('exp-chore-kid').value;
+        if (!task) return;
+        state.chores.push({ id: Date.now(), kid, task, done: false });
+        inp.value = ''; save(); renderChores(); renderFilters(); renderExpandedChores(); toast('Added chore');
+        postToSheet({ action: 'addChore', kid, task });
+      });
+
+      document.getElementById('btn-expand-groc').addEventListener('click', () => {
+        renderExpandedGroceries();
+        document.getElementById('modal-groc-exp').classList.add('open');
+      });
+      document.getElementById('btn-close-groc-exp').addEventListener('click', () => {
+        document.getElementById('modal-groc-exp').classList.remove('open');
+      });
+      document.getElementById('modal-groc-exp').addEventListener('click', (e) => {
+        if (e.target.id === 'modal-groc-exp') document.getElementById('modal-groc-exp').classList.remove('open');
+      });
+      document.getElementById('exp-groc-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('exp-groc-input');
+        const val = inp.value.trim();
+        const cat = document.getElementById('exp-groc-cat').value;
+        if (!val) return;
+        state.groceries.unshift({ id: Date.now(), item: val, cat, done: false });
+        inp.value = ''; save(); renderGroceries(); renderExpandedGroceries(); toast('Added grocery item');
+        postToSheet({ action: 'addGrocery', item: val, cat });
+      });
+      document.getElementById('exp-btn-clear-groc').addEventListener('click', () => {
+        state.groceries = state.groceries.filter(g => !g.done);
+        save(); renderGroceries(); renderExpandedGroceries(); toast('Cleared done items');
+        postToSheet({ action: 'clearDoneGroceries' });
+      });
+
+      updateClock(); setInterval(updateClock, 15000);
+      renderFilters(); renderCalendar(); renderChores(); renderGroceries();
+      scaleFrame();
+      syncFromSheet(true);
+      setInterval(() => syncFromSheet(true), 180000);
+    })();
+  </script>
+</body>
+</html>
