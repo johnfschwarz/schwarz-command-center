@@ -1134,7 +1134,7 @@
 
     <!-- CENTERED SCALED STAGE -->
     <div id="stage" class="stage">
-      <div id="bezel" class="bezel-wrap">
+      <div id="bezel" class="bezel-wrap frameless">
         <div class="screen">
           <div id="toast" class="toast"></div>
 
@@ -1431,7 +1431,14 @@
 
       const stage = document.getElementById('stage');
       const bezel = document.getElementById('bezel');
-      let frameless = false;
+      let frameless = true;
+
+      // Auto-hide the studio preview bar on portrait/kiosk screens (like the 27" Apolosign)
+      const isKiosk = window.innerHeight > window.innerWidth || /Fully/i.test(navigator.userAgent);
+      if (isKiosk) {
+        const bar = document.querySelector('.studio-bar');
+        if (bar) bar.style.display = 'none';
+      }
 
       function scaleFrame() {
         const availW = stage.clientWidth;
@@ -1950,6 +1957,8 @@
         document.getElementById('btn-fullscreen').textContent = frameless ? '▣ Show Frame' : '⛶ Full Screen';
         scaleFrame();
       });
+      document.getElementById('btn-fullscreen').textContent = '▣ Show Frame';
+
       document.getElementById('btn-home-view').addEventListener('click', () => {
         switchView(state.view === 'home' ? 'hub' : 'home');
       });
