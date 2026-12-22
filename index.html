@@ -1234,12 +1234,12 @@
           <!-- 1. TOP HEADER BAR -->
           <header class="card top-bar">
             <div class="clock-group">
-              <div class="clock-time"><span id="live-time">2:50</span><span id="live-ampm" class="clock-ampm">PM</span></div>
-              <div class="clock-date">Sun, Dec 20</div>
+              <div class="clock-time"><span id="live-time">--:--</span><span id="live-ampm" class="clock-ampm">--</span></div>
+              <div id="live-date" class="clock-date">---</div>
             </div>
             <div class="top-right">
               <button type="button" id="btn-weather-pill" class="weather-pill" title="View Weather & Trip Forecasts">
-                <span>☀️ 38°F Mostly Sunny • Eldora 26°F 6" fresh</span>
+                <span id="live-wx-pill">Loading weather…</span>
                 <span style="font-size:15px;opacity:0.7;">▾</span>
               </button>
               <div id="view-toggle" class="view-toggle" role="group" aria-label="Switch view">
@@ -1263,7 +1263,7 @@
                   <button type="button" id="cal-prev" class="btn-sm">‹ Prev</button>
                   <button type="button" id="cal-today" class="btn-sm">Today</button>
                   <button type="button" id="cal-next" class="btn-sm">Next ›</button>
-                  <span id="cal-title" class="cal-title">Dec 20 – Dec 26, 2026</span>
+                  <span id="cal-title" class="cal-title">Loading…</span>
                 </div>
                 <div class="cal-controls">
                   <div class="seg-switch">
@@ -1331,8 +1331,8 @@
                   <div style="font-size:16px;color:var(--text-2);margin-top:2px;">Dec 26–30</div>
                 </div>
                 <div class="cd-pill" style="background:#0284c7;">
-                  <div style="font-size:26px;font-weight:900;line-height:1;">6</div>
-                  <div style="font-size:11px;font-weight:800;text-transform:uppercase;">Days</div>
+                  <div id="cd-eldora" style="font-size:26px;font-weight:900;line-height:1;">-</div>
+                  <div id="cd-eldora-lbl" style="font-size:11px;font-weight:800;text-transform:uppercase;">Days</div>
                 </div>
               </div>
 
@@ -1343,8 +1343,8 @@
                   <div style="font-size:16px;color:var(--text-2);margin-top:2px;">Jan 23–30</div>
                 </div>
                 <div class="cd-pill" style="background:#0d9488;">
-                  <div style="font-size:26px;font-weight:900;line-height:1;">34</div>
-                  <div style="font-size:11px;font-weight:800;text-transform:uppercase;">Days</div>
+                  <div id="cd-turks" style="font-size:26px;font-weight:900;line-height:1;">-</div>
+                  <div id="cd-turks-lbl" style="font-size:11px;font-weight:800;text-transform:uppercase;">Days</div>
                 </div>
               </div>
             </section>
@@ -1385,7 +1385,7 @@
                   </div>
                   <div class="field">
                     <label>Date</label>
-                    <input id="ev-date" class="t-input" style="width:100%;" type="date" value="2026-12-20" required />
+                    <input id="ev-date" class="t-input" style="width:100%;" type="date" required />
                   </div>
                 </div>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
@@ -1420,7 +1420,7 @@
               <div style="display:flex;justify-content:space-between;align-items:center;">
                 <div>
                   <h3 style="font-size:28px;font-weight:800;letter-spacing:-0.02em;">Weather &amp; Trip Forecasts</h3>
-                  <div style="font-size:16px;color:var(--text-2);margin-top:2px;">Home &amp; upcoming Schwarz family trips</div>
+                  <div id="wx-subtitle" style="font-size:16px;color:var(--text-2);margin-top:2px;">Live conditions via Open-Meteo</div>
                 </div>
                 <button type="button" id="btn-close-weather" style="width:48px;height:48px;border-radius:14px;background:var(--bg-sub);border:1.5px solid var(--border);font-size:24px;color:var(--text-2);">✕</button>
               </div>
@@ -1534,15 +1534,42 @@
       window.addEventListener('orientationchange', scaleFrame);
 
       /* =====================================================================
-         2. CONSTANTS & INITIAL STATE
+         2. CONSTANTS & LIVE DENVER DATE HELPERS
          ===================================================================== */
       const STATE_KEY = 'schwarz_apolo_27_v3';
-      const TODAY_ISO = '2026-12-20';
+      const TZ = 'America/Denver';
       const API_URL = 'https://script.google.com/macros/s/AKfycbyZJn_7mdIMTHWKXbi0b2Z5F5JIix-ryE_mjbCGZdC3zbfHywPAn2ErtLAT-ECVAoXR/exec';
       const API_KEY = 'schwarzWall2026xK9mP2';
       const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
       const MSHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
       const DOW = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+      const DOW_SHORT = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+      function getDenverParts(dt = new Date()) {
+        const fmt = new Intl.DateTimeFormat('en-US', {
+          timeZone: TZ,
+          year: 'numeric', month: '2-digit', day: '2-digit',
+          hour: '2-digit', minute: '2-digit', hour12: false,
+          weekday: 'short'
+        });
+        const map = {};
+        fmt.formatToParts(dt).forEach(p => { map[p.type] = p.value; });
+        const hr = Number(map.hour) === 24 ? 0 : Number(map.hour);
+        const min = Number(map.minute);
+        const iso = `${map.year}-${map.month}-${map.day}`;
+        return {
+          iso,
+          year: Number(map.year),
+          month: Number(map.month),
+          day: Number(map.day),
+          hour: hr,
+          minute: min,
+          weekday: map.weekday,
+          decHour: hr + min / 60
+        };
+      }
+
+      let TODAY_ISO = getDenverParts().iso;
 
       const PEOPLE = {
         John:   { hex: '#3b82f6', bg: 'rgba(59,130,246,0.22)', dark: '#93c5fd', light: '#1d4ed8' },
@@ -1563,6 +1590,36 @@
         const mins = Math.round((dec - hrs) * 60);
         const ampm = hrs >= 12 ? 'PM' : 'AM';
         return `${hrs % 12 || 12}:${String(mins).padStart(2, '0')} ${ampm}`;
+      }
+
+      function updateCountdowns() {
+        const today = parseISO(TODAY_ISO);
+        const trips = [
+          { id: 'cd-eldora', lbl: 'cd-eldora-lbl', tile: 'tile-eldora', wxKey: 'eldora', iso: '2026-12-26', endIso: '2026-12-30' },
+          { id: 'cd-turks',  lbl: 'cd-turks-lbl',  tile: 'tile-turks',  wxKey: 'turks',  iso: '2027-01-23', endIso: '2027-01-30' }
+        ];
+        trips.forEach(t => {
+          const valEl = document.getElementById(t.id);
+          const lblEl = document.getElementById(t.lbl);
+          const tileEl = document.getElementById(t.tile);
+          const tabEl = document.querySelector(`[data-wx-tab="${t.wxKey}"]`);
+          const diff = Math.round((parseISO(t.iso) - today) / 86400000);
+          const endDiff = Math.round((parseISO(t.endIso) - today) / 86400000);
+          const isPast = endDiff < 0;
+          const isSoonOrNow = !isPast && diff <= 7;
+
+          // Hide past trip tiles completely; keep upcoming countdown tiles visible until they end
+          if (tileEl) tileEl.classList.toggle('hidden', isPast);
+          // Only show a trip's weather tab when within 7 days or currently on the trip
+          if (tabEl) tabEl.classList.toggle('hidden', !isSoonOrNow);
+          if (isSoonOrNow && !WX_DATA[t.wxKey]) fetchLiveWeather(t.wxKey);
+
+          if (!valEl || !lblEl) return;
+          if (diff > 1) { valEl.textContent = String(diff); lblEl.textContent = 'Days'; }
+          else if (diff === 1) { valEl.textContent = '1'; lblEl.textContent = 'Day'; }
+          else if (endDiff >= 0) { valEl.textContent = 'NOW'; lblEl.textContent = 'Enjoy!'; }
+          else { valEl.textContent = 'Done'; lblEl.textContent = 'Past'; }
+        });
       }
 
       function defaultState() {
@@ -1636,7 +1693,7 @@
         const raw = Store.get(STATE_KEY);
         const def = defaultState();
         if (!raw) return def;
-        try { return Object.assign(def, JSON.parse(raw), { view: 'hub', person: 'All' }); } catch (e) { return def; }
+        try { return Object.assign(def, JSON.parse(raw), { view: 'hub', person: 'All', anchorISO: TODAY_ISO }); } catch (e) { return def; }
       })();
 
       function save() { Store.set(STATE_KEY, JSON.stringify(state)); }
@@ -1762,9 +1819,6 @@
       }
 
       let hcSec = 120, hcTimer = null;
-      const ICON_HOME = `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V10"/><path d="M9 17h6"/><path d="M9 13h6"/></svg>`;
-      const ICON_CAL = `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`;
-
       function switchView(v) {
         state.view = v;
         const isHome = v === 'home';
@@ -1856,7 +1910,9 @@
         });
 
         const startH = 6, endH = 22, span = endH - startH;
-        const nowPct = ((14 + 50/60 - startH) / span) * 100;
+        const nowDec = getDenverParts().decHour;
+        const showNowLine = nowDec >= startH && nowDec <= endH;
+        const nowPct = ((nowDec - startH) / span) * 100;
 
         const headCells = days.map(d => `<div class="cal-head-cell"><span class="dow ${d.iso === TODAY_ISO ? 'today' : ''}">${d.dow}</span><span class="dnum ${d.iso === TODAY_ISO ? 'today' : ''}">${d.num}</span></div>`).join('');
         const allCells = days.map(d => `<div class="allday-cell">${evs.filter(e => e.date === d.iso && e.allDay).map(e => `<div class="allday-chip" data-ev-id="${e.id}" style="background:${(PEOPLE[e.person]||PEOPLE.Family).hex};">${e.title}</div>`).join('')}</div>`).join('');
@@ -1875,7 +1931,7 @@
               ${ht >= 7 && e.loc ? `<div class="ev-sub">${e.loc}</div>` : ''}
             </div>`;
           }).join('');
-          return `<div class="day-col">${slots}${blocks}${d.iso === TODAY_ISO ? `<div class="now-line" style="top:${nowPct}%;"></div>` : ''}</div>`;
+          return `<div class="day-col">${slots}${blocks}${(d.iso === TODAY_ISO && showNowLine) ? `<div class="now-line" style="top:${nowPct}%;"></div>` : ''}</div>`;
         }).join('');
 
         host.innerHTML = `<div class="cal-head-row"><div style="font-size:11px;font-weight:800;color:var(--text-3);display:flex;align-items:flex-end;justify-content:flex-end;padding:0 8px 8px;">MST</div>${headCells}</div>
@@ -2123,7 +2179,10 @@
         postToSheet({ action: 'addGrocery', item: val, cat: 'Grocery' });
       });
 
-      document.getElementById('btn-open-add').addEventListener('click', () => document.getElementById('modal-add').classList.add('open'));
+      document.getElementById('btn-open-add').addEventListener('click', () => {
+        document.getElementById('ev-date').value = TODAY_ISO;
+        document.getElementById('modal-add').classList.add('open');
+      });
       document.getElementById('btn-close-add').addEventListener('click', () => document.getElementById('modal-add').classList.remove('open'));
       document.getElementById('btn-cancel-add').addEventListener('click', () => document.getElementById('modal-add').classList.remove('open'));
       document.getElementById('form-add-event').addEventListener('submit', (e) => {
@@ -2148,111 +2207,190 @@
       });
 
       function updateClock() {
-        const n = new Date(); const h = n.getHours();
-        document.getElementById('live-time').textContent = `${h%12||12}:${String(n.getMinutes()).padStart(2,'0')}`;
-        document.getElementById('live-ampm').textContent = h >= 12 ? 'PM' : 'AM';
+        const dp = getDenverParts();
+        document.getElementById('live-time').textContent = `${dp.hour % 12 || 12}:${String(dp.minute).padStart(2, '0')}`;
+        document.getElementById('live-ampm').textContent = dp.hour >= 12 ? 'PM' : 'AM';
+        document.getElementById('live-date').textContent = `${dp.weekday}, ${MSHORT[dp.month - 1]} ${dp.day}`;
+
+        // Roll over midnight automatically in Denver time
+        if (dp.iso !== TODAY_ISO) {
+          TODAY_ISO = dp.iso;
+          state.anchorISO = TODAY_ISO;
+          updateCountdowns();
+          renderCalendar();
+          syncFromSheet(true);
+        }
       }
 
       /* =====================================================================
-         6. WEATHER & TRIP FORECASTS MODAL
+         6. LIVE WEATHER & TRIP FORECASTS MODAL (Open-Meteo, no API key needed)
          ===================================================================== */
-      const WX_DATA = {
-        denver: {
-          title: 'Denver, CO (Home)',
-          sub: 'Sunday, Dec 20 • Wash Park Area',
-          temp: '38°F',
-          cond: 'Mostly Sunny',
-          icon: '☀️',
-          bg: 'linear-gradient(135deg, rgba(245,158,11,0.18), rgba(217,119,6,0.06))',
-          border: 'rgba(245,158,11,0.45)',
-          metrics: [
-            ['Wind', '8 mph W'],
-            ['Humidity', '34%'],
-            ['UV Index', '3 Mod'],
-            ['Feels Like', '34°F']
-          ],
-          note: null,
-          hourly: [
-            ['5 PM','🌤','36°'],['6 PM','🌙','31°'],['7 PM','🌙','29°'],['8 PM','🌙','27°'],
-            ['9 PM','🌙','26°'],['10 PM','🌙','25°'],['11 PM','🌙','24°'],['12 AM','🌙','23°']
-          ],
-          dailyLabel: '7-Day Forecast',
-          daily: [
-            ['Today','☀️','Mostly Sunny','0%','41° / 21°'],
-            ['Mon, Dec 21','🌤','Partly Cloudy','5%','45° / 24°'],
-            ['Tue, Dec 22','☀️','Sunny & Mild','0%','48° / 26°'],
-            ['Wed, Dec 23','⛅','Mostly Cloudy','15%','42° / 23°'],
-            ['Thu, Dec 24','🌨','PM Snow Showers','45%','34° / 18°'],
-            ['Fri, Dec 25','🌤','Crisp & Sunny','10%','37° / 19°'],
-            ['Sat, Dec 26','❄️','Mountain Flurries','25%','39° / 20°']
-          ]
-        },
-        eldora: {
-          title: 'Nederland / Eldora (Dec 26–30)',
-          sub: 'Ski Trip Forecast • Base 9,200 ft / Summit 10,800 ft',
-          temp: '26°F',
-          cond: '6" Fresh • 38" Base',
-          icon: '🎿',
-          bg: 'linear-gradient(135deg, rgba(14,165,233,0.20), rgba(2,132,199,0.06))',
-          border: 'rgba(14,165,233,0.45)',
-          metrics: [
-            ['Fresh Snow', '6" (24h)'],
-            ['Base Depth', '38"'],
-            ['Summit Temp', '18°F'],
-            ['Wind / Gusts', '16 mph W']
-          ],
-          note: '💡 Summit vs. Base: Expect 6–8°F colder at the top of Alpenglow lift with brisk afternoon ridge gusts. Good visibility through midday Dec 26–28; pack goggles for low-light flurries on Dec 29.',
-          hourly: [
-            ['8 AM','❄️','19°'],['9 AM','🌨','21°'],['10 AM','🌨','23°'],['11 AM','⛅','25°'],
-            ['12 PM','🌤','26°'],['1 PM','🌤','26°'],['2 PM','⛅','24°'],['3 PM','❄️','21°']
-          ],
-          dailyLabel: 'Trip Forecast (Dec 26–30)',
-          daily: [
-            ['Sat, Dec 26','🌨','AM Powder • 3"', '65%','26° / 12°'],
-            ['Sun, Dec 27','☀️','Bluebird Ski Day','10%','28° / 14°'],
-            ['Mon, Dec 28','🌤','Partly Sunny','15%','30° / 15°'],
-            ['Tue, Dec 29','❄️','Snow Showers • 4"','70%','24° / 10°'],
-            ['Wed, Dec 30','⛅','Clearing AM / Travel','25%','27° / 11°']
-          ]
-        },
-        turks: {
-          title: 'Turks & Caicos (Jan 23–30)',
-          sub: 'Grace Bay • Extended Beach Outlook',
-          temp: '82°F',
-          cond: 'Mostly Sunny & Breezy',
-          icon: '🏝️',
-          bg: 'linear-gradient(135deg, rgba(20,184,166,0.20), rgba(13,148,136,0.06))',
-          border: 'rgba(20,184,166,0.45)',
-          metrics: [
-            ['Water Temp', '79°F'],
-            ['Trade Breeze', '14 mph E'],
-            ['UV Index', '8 Very High'],
-            ['Rain Chance', '15% Brief']
-          ],
-          note: '💡 Typical late-January outlook: Warm ocean swimming (~79°F), steady easterly trade winds, and brief passing morning showers that clear fast. Reef-safe SPF 50+ recommended.',
-          hourly: [
-            ['9 AM','🌤','78°'],['10 AM','☀️','80°'],['11 AM','☀️','81°'],['12 PM','☀️','82°'],
-            ['1 PM','☀️','82°'],['2 PM','☀️','82°'],['3 PM','🌤','81°'],['4 PM','🌤','80°']
-          ],
-          dailyLabel: 'Trip Outlook (Jan 23–30)',
-          daily: [
-            ['Sat, Jan 23','☀️','Sunny Arrival','10%','82° / 73°'],
-            ['Sun, Jan 24','☀️','Clear & Breezy','10%','83° / 74°'],
-            ['Mon, Jan 25','🌤','Passing AM Shower','20%','81° / 73°'],
-            ['Tue, Jan 26','☀️','Beach Perfect','5%','82° / 74°'],
-            ['Wed, Jan 27','☀️','Mostly Sunny','10%','83° / 74°'],
-            ['Thu, Jan 28','🌤','Light Trade Winds','15%','82° / 73°'],
-            ['Fri, Jan 29','☀️','Sunny & Warm','10%','83° / 74°'],
-            ['Sat, Jan 30','☀️','Bright Departure','10%','82° / 73°']
-          ]
-        }
+      const WX_LOCS = {
+        denver: { lat: 39.7003, lon: -104.9719, tz: 'America/Denver', title: 'Denver, CO (Home)', sub: 'Wash Park Area • Live Open-Meteo', bg: 'linear-gradient(135deg, rgba(245,158,11,0.18), rgba(217,119,6,0.06))', border: 'rgba(245,158,11,0.45)', dailyLabel: '7-Day Forecast' },
+        eldora: { lat: 39.9372, lon: -105.5827, tz: 'America/Denver', title: 'Nederland / Eldora', sub: 'Base 9,200 ft / Summit 10,800 ft • Live', bg: 'linear-gradient(135deg, rgba(14,165,233,0.20), rgba(2,132,199,0.06))', border: 'rgba(14,165,233,0.45)', dailyLabel: '7-Day Mountain Forecast' },
+        turks:  { lat: 21.7966, lon: -72.1835, tz: 'America/Grand_Turk', title: 'Turks & Caicos', sub: 'Grace Bay • Live Forecast', bg: 'linear-gradient(135deg, rgba(20,184,166,0.20), rgba(13,148,136,0.06))', border: 'rgba(20,184,166,0.45)', dailyLabel: '7-Day Beach Forecast' }
       };
+
+      const WMO = {
+        0: ['☀️', 'Clear Sky'], 1: ['🌤', 'Mostly Clear'], 2: ['⛅', 'Partly Cloudy'], 3: ['☁️', 'Overcast'],
+        45: ['🌫', 'Fog'], 48: ['🌫', 'Rime Fog'], 51: ['🌦', 'Light Drizzle'], 53: ['🌦', 'Drizzle'], 55: ['🌧', 'Heavy Drizzle'],
+        61: ['🌧', 'Light Rain'], 63: ['🌧', 'Rain'], 65: ['🌧', 'Heavy Rain'], 71: ['🌨', 'Light Snow'], 73: ['❄️', 'Snow'],
+        75: ['❄️', 'Heavy Snow'], 77: ['❄️', 'Snow Grains'], 80: ['🌦', 'Rain Showers'], 81: ['🌧', 'Showers'], 82: ['⛈', 'Heavy Showers'],
+        85: ['🌨', 'Snow Showers'], 86: ['❄️', 'Heavy Snow'], 95: ['⛈', 'Thunderstorm']
+      };
+      function wmoInfo(code) { return WMO[code] || ['🌤', 'Fair']; }
+
+      const WX_DATA = {};
+      function updateWeatherPill() {
+        const pill = document.getElementById('live-wx-pill');
+        if (!pill) return;
+        const den = WX_DATA.denver;
+        const eldTab = document.querySelector('[data-wx-tab="eldora"]');
+        const eldVisible = eldTab && !eldTab.classList.contains('hidden');
+        const eld = WX_DATA.eldora;
+        if (den && eldVisible && eld) {
+          pill.textContent = `${den.icon} ${den.temp} ${den.cond} • Eldora ${eld.temp} ${eld.icon}`;
+        } else if (den) {
+          pill.textContent = `${den.icon} ${den.temp} ${den.cond}`;
+        }
+      }
+
+      /* Dynamic trip detection from all-day Google Calendar events (next 7 days, with location) */
+      async function detectUpcomingCalendarTrips() {
+        const today = parseISO(TODAY_ISO);
+        const tabBar = document.getElementById('wx-tabs');
+        if (!tabBar) return;
+
+        // Find all-day events happening now or within 7 days that have a real location
+        const candidates = (state.events || []).filter(e => {
+          if (!e.allDay || !e.loc || !e.loc.trim()) return false;
+          const loc = e.loc.trim().toLowerCase();
+          // Skip home / generic / local non-trip labels
+          if (['denver', 'home', 'dps', 'front porch', 'kitchen', 'mudroom', 'living room', 'wash park', 'school'].includes(loc)) return false;
+          if (loc.includes('eldora') || loc.includes('nederland') || loc.includes('turks')) return false;
+          const diff = Math.round((parseISO(e.date) - today) / 86400000);
+          return diff >= 0 && diff <= 7;
+        });
+
+        // Deduplicate by location name
+        const seen = new Set();
+        for (const ev of candidates) {
+          const locQuery = ev.loc.trim();
+          const slug = 'dyn_' + locQuery.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+          if (seen.has(slug)) continue;
+          seen.add(slug);
+
+          if (!WX_LOCS[slug]) {
+            try {
+              const gRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(locQuery)}&count=1&language=en&format=json`);
+              const gJson = await gRes.json();
+              if (!gJson.results || !gJson.results.length) continue;
+              const place = gJson.results[0];
+              WX_LOCS[slug] = {
+                lat: place.latitude,
+                lon: place.longitude,
+                tz: place.timezone || 'America/Denver',
+                title: ev.title,
+                sub: `${place.name}${place.admin1 ? ', ' + place.admin1 : ''} • Calendar Trip`,
+                bg: 'linear-gradient(135deg, rgba(168,85,247,0.18), rgba(126,34,206,0.06))',
+                border: 'rgba(168,85,247,0.45)',
+                dailyLabel: '7-Day Trip Forecast'
+              };
+            } catch (err) {
+              continue;
+            }
+          }
+
+          if (!tabBar.querySelector(`[data-wx-tab="${slug}"]`)) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'wx-tab';
+            btn.setAttribute('data-wx-tab', slug);
+            btn.textContent = locQuery;
+            tabBar.appendChild(btn);
+          }
+
+          if (!WX_DATA[slug]) {
+            await fetchLiveWeather(slug);
+          }
+        }
+      }
+
+      async function fetchLiveWeather(key) {
+        const cfg = WX_LOCS[key];
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${cfg.lat}&longitude=${cfg.lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=${encodeURIComponent(cfg.tz)}&forecast_days=7`;
+        try {
+          const res = await fetch(url, { cache: 'no-store' });
+          const j = await res.json();
+          const cur = j.current;
+          const [icon, cond] = wmoInfo(cur.weather_code);
+          const nowStr = cur.time.slice(0, 13);
+          let hrIdx = j.hourly.time.findIndex(t => t.slice(0, 13) >= nowStr);
+          if (hrIdx < 0) hrIdx = 0;
+          const hourly = j.hourly.time.slice(hrIdx, hrIdx + 8).map((t, i) => {
+            const hh = Number(t.slice(11, 13));
+            const label = hh === 0 ? '12 AM' : hh === 12 ? '12 PM' : hh > 12 ? `${hh-12} PM` : `${hh} AM`;
+            const [hi] = wmoInfo(j.hourly.weather_code[hrIdx + i]);
+            return [label, hi, `${Math.round(j.hourly.temperature_2m[hrIdx + i])}°`];
+          });
+          const daily = j.daily.time.map((iso, i) => {
+            const dt = parseISO(iso);
+            const label = i === 0 ? 'Today' : `${DOW_SHORT[dt.getDay()]}, ${MSHORT[dt.getMonth()]} ${dt.getDate()}`;
+            const [di, dc] = wmoInfo(j.daily.weather_code[i]);
+            const pop = j.daily.precipitation_probability_max ? (j.daily.precipitation_probability_max[i] ?? 0) : 0;
+            const hl = `${Math.round(j.daily.temperature_2m_max[i])}° / ${Math.round(j.daily.temperature_2m_min[i])}°`;
+            return [label, di, dc, `${pop}%`, hl];
+          });
+          WX_DATA[key] = {
+            title: cfg.title,
+            sub: cfg.sub,
+            temp: `${Math.round(cur.temperature_2m)}°F`,
+            cond,
+            icon,
+            bg: cfg.bg,
+            border: cfg.border,
+            metrics: [
+              ['Wind', `${Math.round(cur.wind_speed_10m)} mph`],
+              ['Humidity', `${Math.round(cur.relative_humidity_2m)}%`],
+              ['Feels Like', `${Math.round(cur.apparent_temperature)}°F`],
+              ['High / Low', daily[0] ? daily[0][4] : '--']
+            ],
+            note: null,
+            hourly,
+            dailyLabel: cfg.dailyLabel,
+            daily
+          };
+          updateWeatherPill();
+          if (document.getElementById('modal-weather').classList.contains('open') && activeWxTab === key) {
+            renderWeatherModal(key);
+          }
+        } catch (err) {
+          if (key === 'denver' && !WX_DATA.denver) {
+            const pill = document.getElementById('live-wx-pill');
+            if (pill) pill.textContent = 'Weather offline';
+          }
+        }
+      }
+
+      async function refreshAllWeather() {
+        const keys = ['denver'];
+        ['eldora', 'turks'].forEach(k => {
+          const tabEl = document.querySelector(`[data-wx-tab="${k}"]`);
+          if (tabEl && !tabEl.classList.contains('hidden')) keys.push(k);
+        });
+        await Promise.all(keys.map(fetchLiveWeather));
+        await detectUpcomingCalendarTrips();
+      }
 
       let activeWxTab = 'denver';
       function renderWeatherModal(tab) {
         if (tab) activeWxTab = tab;
-        const d = WX_DATA[activeWxTab] || WX_DATA.denver;
+        const d = WX_DATA[activeWxTab];
         document.querySelectorAll('[data-wx-tab]').forEach(b => b.classList.toggle('active', b.getAttribute('data-wx-tab') === activeWxTab));
+        if (!d) {
+          document.getElementById('wx-body').innerHTML = `<div style="padding:60px;text-align:center;font-size:22px;color:var(--text-2);">Loading live forecast…</div>`;
+          return;
+        }
         document.getElementById('wx-body').innerHTML = `
           <div class="wx-hero" style="background:${d.bg};border-color:${d.border};">
             <div>
@@ -2457,11 +2595,13 @@
         postToSheet({ action: 'addGrocery', item: val, cat: 'Grocery' });
       });
 
-      updateClock(); setInterval(updateClock, 15000);
+      updateClock(); updateCountdowns(); setInterval(updateClock, 15000);
       renderFilters(); renderCalendar(); renderChores(); renderGroceries();
       scaleFrame();
       syncFromSheet(true);
       setInterval(() => syncFromSheet(true), 180000);
+      refreshAllWeather();
+      setInterval(refreshAllWeather, 1800000);
     })();
   </script>
 </body>
