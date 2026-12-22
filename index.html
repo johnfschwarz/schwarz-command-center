@@ -1951,6 +1951,18 @@
         renderCalendar();
       });
 
+      // Automatically follow system light/dark theme (Android / Fully Kiosk / Desktop)
+      const themeMedia = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+      function applySystemTheme(isDark) {
+        document.documentElement.classList.toggle('dark', isDark);
+        document.getElementById('btn-theme').textContent = isDark ? '☀ Warm Light' : '🌙 Dark Mode';
+        if (typeof renderCalendar === 'function') renderCalendar();
+      }
+      if (themeMedia) {
+        applySystemTheme(themeMedia.matches);
+        themeMedia.addEventListener('change', (e) => applySystemTheme(e.matches));
+      }
+
       document.getElementById('btn-fullscreen').addEventListener('click', () => {
         frameless = !frameless;
         bezel.classList.toggle('frameless', frameless);
