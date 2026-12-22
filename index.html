@@ -1212,15 +1212,8 @@
                 </div>
                 <form id="groc-form" class="add-form">
                   <input id="groc-input" class="t-input" type="text" placeholder="Add grocery item..." />
-                  <select id="groc-cat" class="s-input">
-                    <option value="Produce">Produce</option>
-                    <option value="Dairy & Cold">Dairy &amp; Cold</option>
-                    <option value="Pantry">Pantry</option>
-                    <option value="Costco">Costco</option>
-                  </select>
                   <button type="submit" class="btn-accent">Add</button>
                 </form>
-                <div id="groc-cats" class="cat-row"></div>
                 <div id="groc-list" class="check-list scroll-y"></div>
               </div>
             </section>
@@ -1401,15 +1394,8 @@
               </div>
               <form id="exp-groc-form" class="add-form">
                 <input id="exp-groc-input" class="t-input" type="text" placeholder="Add grocery or errand item..." />
-                <select id="exp-groc-cat" class="s-input">
-                  <option value="Produce">Produce</option>
-                  <option value="Dairy & Cold">Dairy &amp; Cold</option>
-                  <option value="Pantry">Pantry</option>
-                  <option value="Costco">Costco</option>
-                </select>
                 <button type="submit" class="btn-accent">Add</button>
               </form>
-              <div id="exp-groc-cats" class="cat-row"></div>
               <div id="exp-groc-list" class="check-list scroll-y" style="gap:10px;padding-right:4px;"></div>
             </div>
           </div>
@@ -1786,14 +1772,11 @@
       }
 
       function renderGroceries() {
-        const cats = ['All', 'Produce', 'Dairy & Cold', 'Pantry', 'Costco'];
-        document.getElementById('groc-cats').innerHTML = cats.map(c => `<button type="button" class="cat-chip ${state.grocCat === c ? 'active' : ''}" data-gcat="${c}">${c}</button>`).join('');
-        const items = state.groceries.filter(g => state.grocCat === 'All' || g.cat === state.grocCat);
+        const items = state.groceries;
         document.getElementById('groc-list').innerHTML = items.length
           ? items.map(g => `<button type="button" class="check-row ${g.done ? 'done' : ''}" data-groc="${g.id}">
               <span class="cbox">${g.done ? '✓' : ''}</span>
               <span class="clabel">${g.item}</span>
-              <span class="badge" style="background:var(--bg-pill);color:var(--text-2);">${g.cat}</span>
             </button>`).join('')
           : `<div style="padding:28px;text-align:center;font-size:19px;color:var(--text-3);">All caught up!</div>`;
       }
@@ -1991,11 +1974,10 @@
         e.preventDefault();
         const inp = document.getElementById('groc-input');
         const val = inp.value.trim();
-        const cat = document.getElementById('groc-cat').value;
         if (!val) return;
-        state.groceries.unshift({ id: Date.now(), item: val, cat, done: false });
+        state.groceries.unshift({ id: Date.now(), item: val, cat: 'Grocery', done: false });
         inp.value = ''; save(); renderGroceries(); toast('Added grocery item');
-        postToSheet({ action: 'addGrocery', item: val, cat });
+        postToSheet({ action: 'addGrocery', item: val, cat: 'Grocery' });
       });
       document.getElementById('btn-clear-groc').addEventListener('click', () => {
         state.groceries = state.groceries.filter(g => !g.done); save(); renderGroceries(); toast('Cleared done items');
@@ -2272,16 +2254,13 @@
       }
 
       function renderExpandedGroceries() {
-        const cats = ['All', 'Produce', 'Dairy & Cold', 'Pantry', 'Costco'];
-        document.getElementById('exp-groc-cats').innerHTML = cats.map(c => `<button type="button" class="cat-chip ${state.grocCat === c ? 'active' : ''}" data-gcat="${c}" style="font-size:17px;padding:8px 16px;">${c}</button>`).join('');
-        const items = state.groceries.filter(g => state.grocCat === 'All' || g.cat === state.grocCat);
+        const items = state.groceries;
         const remaining = state.groceries.filter(g => !g.done).length;
         document.getElementById('exp-groc-sub').textContent = `${remaining} remaining • ${state.groceries.length} total items`;
         document.getElementById('exp-groc-list').innerHTML = items.length
           ? items.map(g => `<button type="button" class="check-row ${g.done ? 'done' : ''}" data-groc="${g.id}" style="padding:16px 18px;">
               <span class="cbox">${g.done ? '✓' : ''}</span>
               <span class="clabel" style="font-size:22px;">${g.item}</span>
-              <span class="badge" style="background:var(--bg-pill);color:var(--text-2);font-size:15px;">${g.cat}</span>
             </button>`).join('')
           : `<div style="padding:40px;text-align:center;font-size:22px;color:var(--text-3);">All caught up!</div>`;
       }
@@ -2321,11 +2300,10 @@
         e.preventDefault();
         const inp = document.getElementById('exp-groc-input');
         const val = inp.value.trim();
-        const cat = document.getElementById('exp-groc-cat').value;
         if (!val) return;
-        state.groceries.unshift({ id: Date.now(), item: val, cat, done: false });
+        state.groceries.unshift({ id: Date.now(), item: val, cat: 'Grocery', done: false });
         inp.value = ''; save(); renderGroceries(); renderExpandedGroceries(); toast('Added grocery item');
-        postToSheet({ action: 'addGrocery', item: val, cat });
+        postToSheet({ action: 'addGrocery', item: val, cat: 'Grocery' });
       });
       document.getElementById('exp-btn-clear-groc').addEventListener('click', () => {
         state.groceries = state.groceries.filter(g => !g.done);
