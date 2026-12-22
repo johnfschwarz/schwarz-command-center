@@ -1926,7 +1926,7 @@
 
         const evEl = e.target.closest('[data-ev-id]');
         if (evEl) {
-          openEventDetail(Number(evEl.getAttribute('data-ev-id')));
+          openEventDetail(evEl.getAttribute('data-ev-id'));
           return;
         }
 
@@ -2254,13 +2254,16 @@
          ===================================================================== */
       let activeEventId = null;
       function openEventDetail(id) {
-        const ev = state.events.find(x => x.id === id);
+        const ev = state.events.find(x => String(x.id) === String(id));
         if (!ev) return;
-        activeEventId = id;
+        activeEventId = ev.id;
         const p = PEOPLE[ev.person] || PEOPLE.Family;
         const dt = parseISO(ev.date);
         const dateLabel = `${DOW[dt.getDay()]}, ${MONTHS[dt.getMonth()]} ${dt.getDate()}, ${dt.getFullYear()}`;
         const timeLabel = ev.allDay ? 'All-day event' : `${fmtTimeDec(ev.start)} – ${fmtTimeDec(ev.end)}`;
+        const hasLoc = Boolean(ev.loc && ev.loc.trim());
+        const mapsUrl = hasLoc ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(ev.loc.trim())}` : '';
+        const qrUrl = hasLoc ? `https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=6&data=${encodeURIComponent(mapsUrl)}` : '';
 
         document.getElementById('ed-color-dot').style.background = p.hex;
         document.getElementById('ed-title').textContent = ev.title;
@@ -2280,6 +2283,15 @@
             <span style="font-size:24px;">👤</span>
             <span class="badge" style="background:${p.hex};color:#fff;font-size:16px;padding:6px 14px;">${ev.person}</span>
           </div>
+          ${hasLoc ? `
+          <div style="margin-top:8px;padding:16px;border-radius:18px;background:var(--bg-sub);border:1.5px solid var(--border);display:flex;align-items:center;gap:18px;">
+            <img src="${qrUrl}" alt="Scan for directions" style="width:124px;height:124px;border-radius:12px;background:#fff;padding:4px;flex-shrink:0;" onerror="this.style.display='none'" />
+            <div style="display:flex;flex-direction:column;gap:8px;min-width:0;">
+              <div style="font-size:18px;font-weight:800;">Scan to Navigate</div>
+              <div style="font-size:15px;color:var(--text-2);line-height:1.35;">Point your phone camera at the QR code to pull up live Google Maps directions on your way out the door.</div>
+              <a href="${mapsUrl}" target="_blank" rel="noopener" class="btn-sm" style="align-self:flex-start;text-decoration:none;font-size:15px;padding:7px 14px;">Open in Maps ↗</a>
+            </div>
+          </div>` : ''}
         `;
         document.getElementById('modal-event-detail').classList.add('open');
       }
