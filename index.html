@@ -589,6 +589,7 @@
       cursor: pointer;
     }
     .allday-chip:hover { filter: brightness(1.1); }
+    .allday-chip.past { opacity: 0.45; filter: saturate(0.45); }
 
     /* Zero-scroll 16-hour flex/percentage body */
     .cal-body-grid {
@@ -641,6 +642,8 @@
     }
     .ev-block:hover { filter: brightness(1.08); z-index: 5; }
     .ev-block:active { transform: scale(0.98); }
+    .ev-block.past { opacity: 0.42; filter: saturate(0.45); }
+    .ev-block.past:hover { opacity: 0.85; filter: none; }
     .ev-title {
       font-size: 13.5px;
       font-weight: 800;
@@ -713,6 +716,7 @@
       text-overflow: ellipsis;
       border-left: 3px solid transparent;
     }
+    .m-pill.past { opacity: 0.42; filter: saturate(0.45); }
 
     /* Middle Split Row (~31% height) */
     .middle-row {
@@ -1871,6 +1875,12 @@
         const anchor = parseISO(state.anchorISO);
         const isDark = document.documentElement.classList.contains('dark');
         const evs = state.events.filter(e => state.person === 'All' || e.person === state.person || (state.person !== 'All' && e.person === 'Family'));
+        const nowDec = getDenverParts().decHour;
+        const isPastEvent = (e) => {
+          if (e.date < TODAY_ISO) return true;
+          if (e.date > TODAY_ISO) return false;
+          return !e.allDay && e.end <= nowDec;
+        };
 
         if (state.calView === 'month') {
           document.getElementById('cal-title').textContent = `${MONTHS[anchor.getMonth()]} ${anchor.getFullYear()}`;
@@ -1886,9 +1896,10 @@
             const dayEvs = evs.filter(e => e.date === iso).slice(0, 4);
             const pills = dayEvs.map(e => {
               const p = PEOPLE[e.person] || PEOPLE.Family;
+              const pastCls = isPastEvent(e) ? ' past' : '';
               return e.allDay
-                ? `<div class="m-pill" data-ev-id="${e.id}" style="background:${p.hex};color:#fff;">${e.title}</div>`
-                : `<div class="m-pill" data-ev-id="${e.id}" style="background:${p.bg};border-left-color:${p.hex};color:${isDark ? p.dark : p.light};">${e.title}</div>`;
+                ? `<div class="m-pill${pastCls}" data-ev-id="${e.id}" style="background:${p.hex};color:#fff;">${e.title}</div>`
+                : `<div class="m-pill${pastCls}" data-ev-id="${e.id}" style="background:${p.bg};border-left-color:${p.hex};color:${isDark ? p.dark : p.light};">${e.title}</div>`;
             }).join('');
             cells += `<div class="month-cell ${dt.getMonth() !== anchor.getMonth() ? 'other' : ''}" data-mday="${iso}">
               <span class="dnum ${iso === TODAY_ISO ? 'today' : ''}" style="width:28px;height:28px;font-size:15px;">${dt.getDate()}</span>${pills}</div>`;
@@ -1910,12 +1921,11 @@
         });
 
         const startH = 6, endH = 22, span = endH - startH;
-        const nowDec = getDenverParts().decHour;
         const showNowLine = nowDec >= startH && nowDec <= endH;
         const nowPct = ((nowDec - startH) / span) * 100;
 
         const headCells = days.map(d => `<div class="cal-head-cell"><span class="dow ${d.iso === TODAY_ISO ? 'today' : ''}">${d.dow}</span><span class="dnum ${d.iso === TODAY_ISO ? 'today' : ''}">${d.num}</span></div>`).join('');
-        const allCells = days.map(d => `<div class="allday-cell">${evs.filter(e => e.date === d.iso && e.allDay).map(e => `<div class="allday-chip" data-ev-id="${e.id}" style="background:${(PEOPLE[e.person]||PEOPLE.Family).hex};">${e.title}</div>`).join('')}</div>`).join('');
+        const allCells = days.map(d => `<div class="allday-cell">${evs.filter(e => e.date === d.iso && e.allDay).map(e => `<div class="allday-chip${isPastEvent(e) ? ' past' : ''}" data-ev-id="${e.id}" style="background:${(PEOPLE[e.person]||PEOPLE.Family).hex};">${e.title}</div>`).join('')}</div>`).join('');
         let axis = '';
         for (let h = startH; h < endH; h++) axis += `<div class="axis-cell"><span>${fmtHour(h)}</span></div>`;
 
@@ -1926,7 +1936,7 @@
             const top = ((Math.max(startH, e.start) - startH) / span) * 100;
             const ht = Math.max(4.5, ((Math.min(endH, e.end) - Math.max(startH, e.start)) / span) * 100);
             const p = PEOPLE[e.person] || PEOPLE.Family;
-            return `<div class="ev-block" data-ev-id="${e.id}" style="top:${top}%;height:calc(${ht}% - 2px);background:${p.bg};border-left-color:${p.hex};color:${isDark ? p.dark : p.light};">
+            return `<div class="ev-block${isPastEvent(e) ? ' past' : ''}" data-ev-id="${e.id}" style="top:${top}%;height:calc(${ht}% - 2px);background:${p.bg};border-left-color:${p.hex};color:${isDark ? p.dark : p.light};">
               <div class="ev-title">${e.title}</div>
               ${ht >= 7 && e.loc ? `<div class="ev-sub">${e.loc}</div>` : ''}
             </div>`;
