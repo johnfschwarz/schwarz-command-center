@@ -1874,7 +1874,11 @@
         const host = document.getElementById('cal-host');
         const anchor = parseISO(state.anchorISO);
         const isDark = document.documentElement.classList.contains('dark');
-        const evs = state.events.filter(e => state.person === 'All' || e.person === state.person || (state.person !== 'All' && e.person === 'Family'));
+        const evs = state.events.filter(e => {
+          if (state.person === 'All') return true;
+          const list = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
+          return list.includes(state.person) || list.includes('Family');
+        });
         const nowDec = getDenverParts().decHour;
         const isPastEvent = (e) => {
           if (e.date < TODAY_ISO) return true;
