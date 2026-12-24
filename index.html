@@ -1885,6 +1885,13 @@
           if (e.date > TODAY_ISO) return false;
           return !e.allDay && e.end <= nowDec;
         };
+        const sortByFamilyFirst = (a, b) => {
+          const aFam = a.person === 'Family' ? 0 : 1;
+          const bFam = b.person === 'Family' ? 0 : 1;
+          if (aFam !== bFam) return aFam - bFam;
+          if (a.allDay !== b.allDay) return a.allDay ? -1 : 1;
+          return 0;
+        };
 
         if (state.calView === 'month') {
           document.getElementById('cal-title').textContent = `${MONTHS[anchor.getMonth()]} ${anchor.getFullYear()}`;
@@ -1897,7 +1904,7 @@
           for (let i = 0; i < rows * 7; i++) {
             const dt = new Date(gridStart); dt.setDate(gridStart.getDate() + i);
             const iso = toISO(dt);
-            const dayEvs = evs.filter(e => e.date === iso).slice(0, 4);
+            const dayEvs = evs.filter(e => e.date === iso).sort(sortByFamilyFirst).slice(0, 4);
             const pills = dayEvs.map(e => {
               const p = PEOPLE[e.person] || PEOPLE.Family;
               const pastCls = isPastEvent(e) ? ' past' : '';
@@ -1929,13 +1936,10 @@
         const nowPct = ((nowDec - startH) / span) * 100;
 
         const headCells = days.map(d => `<div class="cal-head-cell"><span class="dow ${d.iso === TODAY_ISO ? 'today' : ''}">${d.dow}</span><span class="dnum ${d.iso === TODAY_ISO ? 'today' : ''}">${d.num}</span></div>`).join('');
-        const allCells = days.map(d => `<div class="allday-cell">${evs.filter(e => e.date === d.iso && e.allDay).map(e => `<div class="allday-chip${isPastEvent(e) ? ' past' : ''}" data-ev-id="${e.id}" style="background:${(PEOPLE[e.person]||PEOPLE.Family).hex};">${e.title}</div>`).join('')}</div>`).join('');
-        let axis = '';
-        for (let h = startH; h < endH; h++) axis += `<div class="axis-cell"><span>${fmtHour(h)}</span></div>`;
-
+        const allCells = days.map(d => `<div class="allday-cell">${evs.filter(e => e.date === d.iso && e.allDay).sort(sortByFamilyFirst).map(e => `<div class="allday-chip${isPastEvent(e) ? ' past' : ''}" data-ev-id="${e.id}" style="background:${(PEOPLE[e.person]||PEOPLE.Family).hex};">${e.title}</div>`).join('')}</div>`).join('');
+        const axis = Array.from({ length: span }, (_, i) => `<div class="axis-cell">${i > 0 ? `<span>${fmtHour(startH + i)}</span>` : ''}</div>`).join('');
+        const slots = Array.from({ length: span }, () => `<div class="hr-slot"></div>`).join('');
         const cols = days.map(d => {
-          let slots = '';
-          for (let h = startH; h < endH; h++) slots += `<div class="hr-slot"></div>`;
           const blocks = evs.filter(e => e.date === d.iso && !e.allDay).map(e => {
             const top = ((Math.max(startH, e.start) - startH) / span) * 100;
             const ht = Math.max(4.5, ((Math.min(endH, e.end) - Math.max(startH, e.start)) / span) * 100);
