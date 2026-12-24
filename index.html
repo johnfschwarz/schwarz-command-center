@@ -1472,7 +1472,7 @@
                   <option value="Olivia">Olivia</option>
                   <option value="Henry">Henry</option>
                 </select>
-                <button type="submit" class="btn-accent">+ Add Chore</button>
+                <button type="submit" id="exp-chore-add-btn" class="btn-accent" disabled>+ Add Chore</button>
               </form>
               <div id="exp-chores-body" class="exp-chores-grid"></div>
             </div>
@@ -2574,6 +2574,7 @@
       document.getElementById('modal-chores-exp').addEventListener('click', (e) => {
         if (e.target.id === 'modal-chores-exp') document.getElementById('modal-chores-exp').classList.remove('open');
       });
+      document.getElementById('exp-chore-input').addEventListener('input', () => updateAddButtonState('exp-chore-input', 'exp-chore-add-btn'));
       document.getElementById('exp-chore-form').addEventListener('submit', (e) => {
         e.preventDefault();
         const inp = document.getElementById('exp-chore-input');
@@ -2581,7 +2582,9 @@
         const kid = document.getElementById('exp-chore-kid').value;
         if (!task) return;
         state.chores.push({ id: Date.now(), kid, task, done: false });
-        inp.value = ''; save(); renderChores(); renderFilters(); renderExpandedChores(); toast('Added chore');
+        inp.value = '';
+        updateAddButtonState('exp-chore-input', 'exp-chore-add-btn');
+        save(); renderChores(); renderFilters(); renderExpandedChores(); toast('Added chore');
         postToSheet({ action: 'addChore', kid, task });
       });
 
