@@ -1820,6 +1820,20 @@
         renderFilters(); renderCalendar(); renderChores();
       }
 
+      let calResetTimer = null;
+      function scheduleCalendarReset() {
+        clearTimeout(calResetTimer);
+        if (state.calView === 'week' && state.anchorISO === TODAY_ISO) return;
+        calResetTimer = setTimeout(() => {
+          if (state.calView !== 'week' || state.anchorISO !== TODAY_ISO) {
+            state.calView = 'week';
+            state.anchorISO = TODAY_ISO;
+            save();
+            renderCalendar();
+          }
+        }, 60000);
+      }
+
       let hcSec = 120, hcTimer = null;
       function switchView(v) {
         state.view = v;
@@ -2147,10 +2161,12 @@
         else d.setDate(d.getDate() + dir * 7);
         state.anchorISO = toISO(d);
         renderCalendar();
+        scheduleCalendarReset();
       }
 
       document.addEventListener('click', (e) => {
         if (state.view === 'hub' && state.person !== 'All') filterSec = 60;
+        if (state.view === 'hub' && (state.calView !== 'week' || state.anchorISO !== TODAY_ISO)) scheduleCalendarReset();
         if (state.view === 'home') hcSec = 120;
 
         const evEl = e.target.closest('[data-ev-id]');
@@ -2163,10 +2179,10 @@
         if (pBtn) { const p = pBtn.getAttribute('data-person'); setPerson(state.person === p && p !== 'All' ? 'All' : p); return; }
 
         const cv = e.target.closest('[data-cal-view]');
-        if (cv) { state.calView = cv.getAttribute('data-cal-view'); save(); renderCalendar(); return; }
+        if (cv) { state.calView = cv.getAttribute('data-cal-view'); save(); renderCalendar(); scheduleCalendarReset(); return; }
 
         const mday = e.target.closest('[data-mday]');
-        if (mday) { state.anchorISO = mday.getAttribute('data-mday'); state.calView = 'week'; renderCalendar(); return; }
+        if (mday) { state.anchorISO = mday.getAttribute('data-mday'); state.calView = 'week'; renderCalendar(); scheduleCalendarReset(); return; }
 
         const openGroc = e.target.closest('[data-open-groc]');
         if (openGroc) {
@@ -2275,7 +2291,7 @@
       });
 
       document.getElementById('cal-prev').addEventListener('click', () => stepCalendar(-1));
-      document.getElementById('cal-today').addEventListener('click', () => { state.anchorISO = TODAY_ISO; renderCalendar(); });
+      document.getElementById('cal-today').addEventListener('click', () => { state.anchorISO = TODAY_ISO; renderCalendar(); scheduleCalendarReset(); });
       document.getElementById('cal-next').addEventListener('click', () => stepCalendar(1));
 
       // Swipe Left / Right on Calendar Grid
