@@ -1891,6 +1891,56 @@
           return 0;
         };
 
+        // Group overlapping timed events into side-by-side lanes within a column
+        function layoutOverlaps(colEvs) {
+          if (!colEvs.length) return [];
+          const sorted = [...colEvs].sort((a, b) => (a.start - b.start) || (b.end - a.end));
+          const placed = [];
+          let cluster = [];
+          let clusterEnd = -Infinity;
+
+          function flushCluster() {
+            if (!cluster.length) return;
+            const cols = []; // tracks end time of last event in each lane
+            cluster.forEach(ev => {
+              let lane = cols.findIndex(endT => endT <= ev.start + 0.001);
+              if (lane === -1) { lane = cols.length; cols.push(ev.end); }
+              else cols[lane] = ev.end;
+              ev._lane = lane;
+            });
+            const totalLanes = cols.length;
+            cluster.forEach(ev => {
+              placed.push({ ev, lane: ev._lane, totalLanes });
+            });
+            cluster = [];
+            clusterEnd = -Infinity;
+          }
+
+          sorted.forEach(ev => {
+            if (cluster.length && ev.start >= clusterEnd - 0.001) flushCluster();
+            cluster.push(ev);
+            if (ev.end > clusterEnd) clusterEnd = ev.end;
+          });
+          flushCluster();
+          return placed;
+        }
+
+        function renderEventBlocks(colEvs, startH, span) {
+          const endH = startH + span;
+          return layoutOverlaps(colEvs).map(({ ev: e, lane, totalLanes }) => {
+            const top = ((Math.max(startH, e.start) - startH) / span) * 100;
+            const ht = Math.max(4.5, ((Math.min(endH, e.end) - Math.max(startH, e.start)) / span) * 100);
+            const p = PEOPLE[e.person] || PEOPLE.Family;
+            const wPct = 100 / totalLanes;
+            const leftStyle = `calc(${lane * wPct}% + 2px)`;
+            const widthStyle = `calc(${wPct}% - 4px)`;
+            return `<div class="ev-block${isPastEvent(e) ? ' past' : ''}" data-ev-id="${e.id}" style="top:${top}%;height:calc(${ht}% - 2px);left:${leftStyle};width:${widthStyle};right:auto;background:${p.bg};border-left-color:${p.hex};color:${isDark ? p.dark : p.light};">
+              <div class="ev-title">${e.title}</div>
+              ${ht >= 7 && e.loc ? `<div class="ev-sub">${e.loc}</div>` : ''}
+            </div>`;
+          }).join('');
+        }
+
         if (state.calView === 'month') {
           document.getElementById('cal-title').textContent = `${MONTHS[anchor.getMonth()]} ${anchor.getFullYear()}`;
           const first = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
@@ -1947,19 +1997,12 @@
           const axis = Array.from({ length: span }, (_, i) => `<div class="axis-cell">${i > 0 ? `<span>${fmtHour(startH + i)}</span>` : ''}</div>`).join('');
           const slots = Array.from({ length: span }, () => `<div class="hr-slot"></div>`).join('');
           const cols = colPeople.map(name => {
-            const blocks = state.events.filter(e => {
+            const colEvs = state.events.filter(e => {
               if (e.date !== state.anchorISO || e.allDay) return false;
               const list = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
               return state.person === 'All' ? list.includes(name) : (list.includes(name) || list.includes('Family'));
-            }).map(e => {
-              const top = ((Math.max(startH, e.start) - startH) / span) * 100;
-              const ht = Math.max(4.5, ((Math.min(endH, e.end) - Math.max(startH, e.start)) / span) * 100);
-              const p = PEOPLE[e.person] || PEOPLE.Family;
-              return `<div class="ev-block${isPastEvent(e) ? ' past' : ''}" data-ev-id="${e.id}" style="top:${top}%;height:calc(${ht}% - 2px);background:${p.bg};border-left-color:${p.hex};color:${isDark ? p.dark : p.light};">
-                <div class="ev-title">${e.title}</div>
-                ${ht >= 7 && e.loc ? `<div class="ev-sub">${e.loc}</div>` : ''}
-              </div>`;
-            }).join('');
+            });
+            const blocks = renderEventBlocks(colEvs, startH, span);
             return `<div class="day-col">${slots}${blocks}${showNowLine ? `<div class="now-line" style="top:${nowPct}%;"></div>` : ''}</div>`;
           }).join('');
 
@@ -1990,15 +2033,8 @@
         const axis = Array.from({ length: span }, (_, i) => `<div class="axis-cell">${i > 0 ? `<span>${fmtHour(startH + i)}</span>` : ''}</div>`).join('');
         const slots = Array.from({ length: span }, () => `<div class="hr-slot"></div>`).join('');
         const cols = days.map(d => {
-          const blocks = evs.filter(e => e.date === d.iso && !e.allDay).map(e => {
-            const top = ((Math.max(startH, e.start) - startH) / span) * 100;
-            const ht = Math.max(4.5, ((Math.min(endH, e.end) - Math.max(startH, e.start)) / span) * 100);
-            const p = PEOPLE[e.person] || PEOPLE.Family;
-            return `<div class="ev-block${isPastEvent(e) ? ' past' : ''}" data-ev-id="${e.id}" style="top:${top}%;height:calc(${ht}% - 2px);background:${p.bg};border-left-color:${p.hex};color:${isDark ? p.dark : p.light};">
-              <div class="ev-title">${e.title}</div>
-              ${ht >= 7 && e.loc ? `<div class="ev-sub">${e.loc}</div>` : ''}
-            </div>`;
-          }).join('');
+          const colEvs = evs.filter(e => e.date === d.iso && !e.allDay);
+          const blocks = renderEventBlocks(colEvs, startH, span);
           return `<div class="day-col">${slots}${blocks}${(d.iso === TODAY_ISO && showNowLine) ? `<div class="now-line" style="top:${nowPct}%;"></div>` : ''}</div>`;
         }).join('');
 
