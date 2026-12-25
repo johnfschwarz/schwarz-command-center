@@ -1,7 +1,7 @@
 {
 "name": "Schwarz Family Command Center",
 "short_name": "Command Center",
-"start_url": "./family_command_center.html",
+"start_url": "./index.html",
 "display": "fullscreen",
 "orientation": "portrait",
 "background_color": "#0c0f15",
