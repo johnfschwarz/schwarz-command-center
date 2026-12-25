@@ -1944,7 +1944,8 @@
           return layoutOverlaps(colEvs).map(({ ev: e, lane, totalLanes }) => {
             const top = ((Math.max(startH, e.start) - startH) / span) * 100;
             const ht = Math.max(4.5, ((Math.min(endH, e.end) - Math.max(startH, e.start)) / span) * 100);
-            const displayPerson = forcedPerson || (state.person !== 'All' && Array.isArray(e.people) && e.people.includes(state.person) ? state.person : e.person);
+            const peopleList = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
+            const displayPerson = forcedPerson || (state.person !== 'All' && peopleList.includes(state.person) ? state.person : (peopleList.length > 1 ? 'Family' : e.person));
             const p = PEOPLE[displayPerson] || PEOPLE.Family;
             const wPct = 100 / totalLanes;
             const leftStyle = `calc(${lane * wPct}% + 2px)`;
@@ -1969,7 +1970,8 @@
             const iso = toISO(dt);
             const dayEvs = evs.filter(e => e.date === iso).sort(sortByFamilyFirst).slice(0, 4);
             const pills = dayEvs.map(e => {
-              const displayPerson = state.person !== 'All' && Array.isArray(e.people) && e.people.includes(state.person) ? state.person : e.person;
+              const peopleList = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
+              const displayPerson = state.person !== 'All' && peopleList.includes(state.person) ? state.person : (peopleList.length > 1 ? 'Family' : e.person);
               const p = PEOPLE[displayPerson] || PEOPLE.Family;
               const pastCls = isPastEvent(e) ? ' past' : '';
               return e.allDay
@@ -2050,7 +2052,8 @@
 
         const headCells = days.map(d => `<div class="cal-head-cell"><span class="dow ${d.iso === TODAY_ISO ? 'today' : ''}">${d.dow}</span><span class="dnum ${d.iso === TODAY_ISO ? 'today' : ''}">${d.num}</span></div>`).join('');
         const allCells = days.map(d => `<div class="allday-cell">${evs.filter(e => e.date === d.iso && e.allDay).sort(sortByFamilyFirst).map(e => {
-          const displayPerson = state.person !== 'All' && Array.isArray(e.people) && e.people.includes(state.person) ? state.person : e.person;
+          const peopleList = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
+          const displayPerson = state.person !== 'All' && peopleList.includes(state.person) ? state.person : (peopleList.length > 1 ? 'Family' : e.person);
           return `<div class="allday-chip${isPastEvent(e) ? ' past' : ''}" data-ev-id="${e.id}" style="background:${(PEOPLE[displayPerson]||PEOPLE.Family).hex};">${e.title}</div>`;
         }).join('')}</div>`).join('');
         const axis = Array.from({ length: span }, (_, i) => `<div class="axis-cell">${i > 0 ? `<span>${fmtHour(startH + i)}</span>` : ''}</div>`).join('');
@@ -2605,7 +2608,7 @@
         if (!ev) return;
         activeEventId = ev.id;
         const peopleList = Array.isArray(ev.people) && ev.people.length ? ev.people : [ev.person];
-        const primaryPerson = (state.person !== 'All' && peopleList.includes(state.person)) ? state.person : ev.person;
+        const primaryPerson = (state.person !== 'All' && peopleList.includes(state.person)) ? state.person : (peopleList.length > 1 ? 'Family' : ev.person);
         const p = PEOPLE[primaryPerson] || PEOPLE.Family;
         const dt = parseISO(ev.date);
         const dateLabel = `${DOW[dt.getDay()]}, ${MONTHS[dt.getMonth()]} ${dt.getDate()}, ${dt.getFullYear()}`;
