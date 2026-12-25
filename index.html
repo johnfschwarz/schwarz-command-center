@@ -1933,18 +1933,19 @@
           sorted.forEach(ev => {
             if (cluster.length && ev.start >= clusterEnd - 0.001) flushCluster();
             cluster.push(ev);
-            if (ev.end > clusterEnd) clusterEnd = ev.end;
+            clusterEnd = Math.max(clusterEnd, ev.end);
           });
           flushCluster();
           return placed;
         }
 
-        function renderEventBlocks(colEvs, startH, span) {
+        function renderEventBlocks(colEvs, startH, span, forcedPerson) {
           const endH = startH + span;
           return layoutOverlaps(colEvs).map(({ ev: e, lane, totalLanes }) => {
             const top = ((Math.max(startH, e.start) - startH) / span) * 100;
             const ht = Math.max(4.5, ((Math.min(endH, e.end) - Math.max(startH, e.start)) / span) * 100);
-            const p = PEOPLE[e.person] || PEOPLE.Family;
+            const displayPerson = forcedPerson || (state.person !== 'All' && Array.isArray(e.people) && e.people.includes(state.person) ? state.person : e.person);
+            const p = PEOPLE[displayPerson] || PEOPLE.Family;
             const wPct = 100 / totalLanes;
             const leftStyle = `calc(${lane * wPct}% + 2px)`;
             const widthStyle = `calc(${wPct}% - 4px)`;
@@ -1968,7 +1969,8 @@
             const iso = toISO(dt);
             const dayEvs = evs.filter(e => e.date === iso).sort(sortByFamilyFirst).slice(0, 4);
             const pills = dayEvs.map(e => {
-              const p = PEOPLE[e.person] || PEOPLE.Family;
+              const displayPerson = state.person !== 'All' && Array.isArray(e.people) && e.people.includes(state.person) ? state.person : e.person;
+              const p = PEOPLE[displayPerson] || PEOPLE.Family;
               const pastCls = isPastEvent(e) ? ' past' : '';
               return e.allDay
                 ? `<div class="m-pill${pastCls}" data-ev-id="${e.id}" style="background:${p.hex};color:#fff;">${e.title}</div>`
@@ -2005,7 +2007,11 @@
               const list = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
               return state.person === 'All' ? list.includes(name) : (list.includes(name) || list.includes('Family'));
             }).sort(sortByFamilyFirst);
-            return `<div class="allday-cell">${pEvs.map(e => `<div class="allday-chip${isPastEvent(e) ? ' past' : ''}" data-ev-id="${e.id}" style="background:${(PEOPLE[e.person]||PEOPLE.Family).hex};">${e.title}</div>`).join('')}</div>`;
+            return `<div class="allday-cell">${pEvs.map(e => {
+              const list = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
+              const colHex = (list.includes(name) ? (PEOPLE[name] || PEOPLE.Family) : (PEOPLE[e.person] || PEOPLE.Family)).hex;
+              return `<div class="allday-chip${isPastEvent(e) ? ' past' : ''}" data-ev-id="${e.id}" style="background:${colHex};">${e.title}</div>`;
+            }).join('')}</div>`;
           }).join('');
 
           const axis = Array.from({ length: span }, (_, i) => `<div class="axis-cell">${i > 0 ? `<span>${fmtHour(startH + i)}</span>` : ''}</div>`).join('');
@@ -2016,7 +2022,7 @@
               const list = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
               return state.person === 'All' ? list.includes(name) : (list.includes(name) || list.includes('Family'));
             });
-            const blocks = renderEventBlocks(colEvs, startH, span);
+            const blocks = renderEventBlocks(colEvs, startH, span, name);
             return `<div class="day-col">${slots}${blocks}${showNowLine ? `<div class="now-line" style="top:${nowPct}%;"></div>` : ''}</div>`;
           }).join('');
 
@@ -2043,7 +2049,10 @@
         const nowPct = ((nowDec - startH) / span) * 100;
 
         const headCells = days.map(d => `<div class="cal-head-cell"><span class="dow ${d.iso === TODAY_ISO ? 'today' : ''}">${d.dow}</span><span class="dnum ${d.iso === TODAY_ISO ? 'today' : ''}">${d.num}</span></div>`).join('');
-        const allCells = days.map(d => `<div class="allday-cell">${evs.filter(e => e.date === d.iso && e.allDay).sort(sortByFamilyFirst).map(e => `<div class="allday-chip${isPastEvent(e) ? ' past' : ''}" data-ev-id="${e.id}" style="background:${(PEOPLE[e.person]||PEOPLE.Family).hex};">${e.title}</div>`).join('')}</div>`).join('');
+        const allCells = days.map(d => `<div class="allday-cell">${evs.filter(e => e.date === d.iso && e.allDay).sort(sortByFamilyFirst).map(e => {
+          const displayPerson = state.person !== 'All' && Array.isArray(e.people) && e.people.includes(state.person) ? state.person : e.person;
+          return `<div class="allday-chip${isPastEvent(e) ? ' past' : ''}" data-ev-id="${e.id}" style="background:${(PEOPLE[displayPerson]||PEOPLE.Family).hex};">${e.title}</div>`;
+        }).join('')}</div>`).join('');
         const axis = Array.from({ length: span }, (_, i) => `<div class="axis-cell">${i > 0 ? `<span>${fmtHour(startH + i)}</span>` : ''}</div>`).join('');
         const slots = Array.from({ length: span }, () => `<div class="hr-slot"></div>`).join('');
         const cols = days.map(d => {
@@ -2595,13 +2604,16 @@
         const ev = state.events.find(x => String(x.id) === String(id));
         if (!ev) return;
         activeEventId = ev.id;
-        const p = PEOPLE[ev.person] || PEOPLE.Family;
+        const peopleList = Array.isArray(ev.people) && ev.people.length ? ev.people : [ev.person];
+        const primaryPerson = (state.person !== 'All' && peopleList.includes(state.person)) ? state.person : ev.person;
+        const p = PEOPLE[primaryPerson] || PEOPLE.Family;
         const dt = parseISO(ev.date);
         const dateLabel = `${DOW[dt.getDay()]}, ${MONTHS[dt.getMonth()]} ${dt.getDate()}, ${dt.getFullYear()}`;
         const timeLabel = ev.allDay ? 'All-day event' : `${fmtTimeDec(ev.start)} – ${fmtTimeDec(ev.end)}`;
         const hasLoc = Boolean(ev.loc && ev.loc.trim());
         const mapsUrl = hasLoc ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(ev.loc.trim())}` : '';
         const qrUrl = hasLoc ? `https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=6&data=${encodeURIComponent(mapsUrl)}` : '';
+        const badgesHtml = peopleList.map(name => `<span class="badge" style="background:${(PEOPLE[name] || PEOPLE.Family).hex};color:#fff;font-size:16px;padding:6px 14px;">${name}</span>`).join('');
 
         document.getElementById('ed-color-dot').style.background = p.hex;
         document.getElementById('ed-title').textContent = ev.title;
@@ -2619,7 +2631,7 @@
           </div>
           <div style="display:flex;align-items:center;gap:14px;font-size:20px;color:var(--text);">
             <span style="font-size:24px;">👤</span>
-            <span class="badge" style="background:${p.hex};color:#fff;font-size:16px;padding:6px 14px;">${ev.person}</span>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">${badgesHtml}</div>
           </div>
           ${hasLoc ? `
           <div style="margin-top:8px;padding:16px;border-radius:18px;background:var(--bg-sub);border:1.5px solid var(--border);display:flex;align-items:center;gap:18px;">
