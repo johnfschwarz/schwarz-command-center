@@ -2603,6 +2603,18 @@
          7. EVENT DETAILS MODAL
          ===================================================================== */
       let activeEventId = null;
+      function isPhysicalAddress(rawLoc) {
+        if (!rawLoc || !rawLoc.trim()) return false;
+        const loc = rawLoc.trim();
+        // Exclude virtual meetings, URLs, and phone-only dial-ins
+        if (/^(https?:\/\/|www\.)/i.test(loc)) return false;
+        if (/(microsoft teams|ms teams|\bteams\b|\bzoom\b|google meet|\bwebex\b|\bskype\b|\bvirtual\b|\bonline\b|\bphone\b|\bcall\b|\btbd\b)/i.test(loc)) return false;
+        // Match a street address (e.g., "1292 Forest St") OR a city/state (e.g., "Denver, CO")
+        const hasStreetAddr = /\d+\s+[a-z0-9.\s]+(st|street|ave|avenue|blvd|boulevard|rd|road|dr|drive|ln|lane|ct|court|way|pkwy|parkway|cir|circle|pl|place|hwy|highway)\b/i.test(loc);
+        const hasCityState = /,\s*[A-Z]{2}(\s+\d{5})?\b/.test(loc);
+        return hasStreetAddr || hasCityState;
+      }
+
       function openEventDetail(id) {
         const ev = state.events.find(x => String(x.id) === String(id));
         if (!ev) return;
@@ -2613,9 +2625,9 @@
         const dt = parseISO(ev.date);
         const dateLabel = `${DOW[dt.getDay()]}, ${MONTHS[dt.getMonth()]} ${dt.getDate()}, ${dt.getFullYear()}`;
         const timeLabel = ev.allDay ? 'All-day event' : `${fmtTimeDec(ev.start)} – ${fmtTimeDec(ev.end)}`;
-        const hasLoc = Boolean(ev.loc && ev.loc.trim());
-        const mapsUrl = hasLoc ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(ev.loc.trim())}` : '';
-        const qrUrl = hasLoc ? `https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=6&data=${encodeURIComponent(mapsUrl)}` : '';
+        const showQr = isPhysicalAddress(ev.loc);
+        const mapsUrl = showQr ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(ev.loc.trim())}` : '';
+        const qrUrl = showQr ? `https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=6&data=${encodeURIComponent(mapsUrl)}` : '';
         const badgesHtml = peopleList.map(name => `<span class="badge" style="background:${(PEOPLE[name] || PEOPLE.Family).hex};color:#fff;font-size:16px;padding:6px 14px;">${name}</span>`).join('');
 
         document.getElementById('ed-color-dot').style.background = p.hex;
@@ -2636,7 +2648,7 @@
             <span style="font-size:24px;">👤</span>
             <div style="display:flex;flex-wrap:wrap;gap:8px;">${badgesHtml}</div>
           </div>
-          ${hasLoc ? `
+          ${showQr ? `
           <div style="margin-top:8px;padding:16px;border-radius:18px;background:var(--bg-sub);border:1.5px solid var(--border);display:flex;align-items:center;gap:18px;">
             <img src="${qrUrl}" alt="Scan for directions" style="width:124px;height:124px;border-radius:12px;background:#fff;padding:4px;flex-shrink:0;" onerror="this.style.display='none'" />
             <div style="display:flex;flex-direction:column;gap:8px;min-width:0;">
