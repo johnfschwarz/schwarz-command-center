@@ -1271,6 +1271,7 @@
                 </div>
                 <div class="cal-controls">
                   <div class="seg-switch">
+                    <button type="button" class="seg-btn" data-cal-view="day">Day</button>
                     <button type="button" class="seg-btn active" data-cal-view="week">Week</button>
                     <button type="button" class="seg-btn" data-cal-view="month">Month</button>
                   </div>
@@ -1612,9 +1613,7 @@
           const isPast = endDiff < 0;
           const isSoonOrNow = !isPast && diff <= 7;
 
-          // Hide past trip tiles completely; keep upcoming countdown tiles visible until they end
           if (tileEl) tileEl.classList.toggle('hidden', isPast);
-          // Only show a trip's weather tab when within 7 days or currently on the trip
           if (tabEl) tabEl.classList.toggle('hidden', !isSoonOrNow);
           if (isSoonOrNow && !WX_DATA[t.wxKey]) fetchLiveWeather(t.wxKey);
 
@@ -1919,6 +1918,58 @@
           return;
         }
 
+        // Day View (Side-by-side person columns in All mode, single column when filtered)
+        if (state.calView === 'day') {
+          document.getElementById('cal-title').textContent = `${DOW_SHORT[anchor.getDay()]}, ${MONTHS[anchor.getMonth()]} ${anchor.getDate()}, ${anchor.getFullYear()}`;
+          const colPeople = state.person === 'All' ? ['Family', 'John', 'Sam', 'Kaylee', 'Olivia', 'Henry'] : [state.person];
+          const colCount = colPeople.length;
+          const startH = 6, endH = 22, span = endH - startH;
+          const showNowLine = state.anchorISO === TODAY_ISO && nowDec >= startH && nowDec <= endH;
+          const nowPct = ((nowDec - startH) / span) * 100;
+          const gridCols = `64px repeat(${colCount}, minmax(0, 1fr))`;
+
+          const headCells = colPeople.map(name => {
+            const p = PEOPLE[name] || PEOPLE.Family;
+            return `<div class="cal-head-cell" style="flex-direction:row;justify-content:center;gap:8px;padding:12px 6px;">
+              <span class="p-dot" style="background:${p.hex};"></span>
+              <span style="font-size:17px;font-weight:800;color:var(--text);">${name}</span>
+            </div>`;
+          }).join('');
+
+          const allCells = colPeople.map(name => {
+            const pEvs = state.events.filter(e => {
+              if (e.date !== state.anchorISO || !e.allDay) return false;
+              const list = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
+              return state.person === 'All' ? list.includes(name) : (list.includes(name) || list.includes('Family'));
+            }).sort(sortByFamilyFirst);
+            return `<div class="allday-cell">${pEvs.map(e => `<div class="allday-chip${isPastEvent(e) ? ' past' : ''}" data-ev-id="${e.id}" style="background:${(PEOPLE[e.person]||PEOPLE.Family).hex};">${e.title}</div>`).join('')}</div>`;
+          }).join('');
+
+          const axis = Array.from({ length: span }, (_, i) => `<div class="axis-cell">${i > 0 ? `<span>${fmtHour(startH + i)}</span>` : ''}</div>`).join('');
+          const slots = Array.from({ length: span }, () => `<div class="hr-slot"></div>`).join('');
+          const cols = colPeople.map(name => {
+            const blocks = state.events.filter(e => {
+              if (e.date !== state.anchorISO || e.allDay) return false;
+              const list = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
+              return state.person === 'All' ? list.includes(name) : (list.includes(name) || list.includes('Family'));
+            }).map(e => {
+              const top = ((Math.max(startH, e.start) - startH) / span) * 100;
+              const ht = Math.max(4.5, ((Math.min(endH, e.end) - Math.max(startH, e.start)) / span) * 100);
+              const p = PEOPLE[e.person] || PEOPLE.Family;
+              return `<div class="ev-block${isPastEvent(e) ? ' past' : ''}" data-ev-id="${e.id}" style="top:${top}%;height:calc(${ht}% - 2px);background:${p.bg};border-left-color:${p.hex};color:${isDark ? p.dark : p.light};">
+                <div class="ev-title">${e.title}</div>
+                ${ht >= 7 && e.loc ? `<div class="ev-sub">${e.loc}</div>` : ''}
+              </div>`;
+            }).join('');
+            return `<div class="day-col">${slots}${blocks}${showNowLine ? `<div class="now-line" style="top:${nowPct}%;"></div>` : ''}</div>`;
+          }).join('');
+
+          host.innerHTML = `<div class="cal-head-row" style="grid-template-columns:${gridCols};"><div style="font-size:11px;font-weight:800;color:var(--text-3);display:flex;align-items:flex-end;justify-content:flex-end;padding:0 8px 8px;">MST</div>${headCells}</div>
+            <div class="cal-allday-row" style="grid-template-columns:${gridCols};"><div style="font-size:10px;font-weight:800;color:var(--text-3);display:flex;align-items:center;justify-content:flex-end;padding-right:8px;">ALL</div>${allCells}</div>
+            <div class="cal-body-grid" style="grid-template-columns:${gridCols};"><div class="axis-col">${axis}</div>${cols}</div>`;
+          return;
+        }
+
         // Week View (7 days, zero-scroll 6 AM - 10 PM)
         const ws = startOfWeek(anchor);
         const we = new Date(ws); we.setDate(ws.getDate() + 6);
@@ -1986,7 +2037,7 @@
       function renderGroceries() {
         const items = state.groceries;
         document.getElementById('groc-list').innerHTML = items.length
-          ? items.map(g => `<div class="check-row" style="cursor:default;">
+          ? items.map(g => `<div class="check-row" data-open-groc="1" style="cursor:pointer;">
               <span style="width:8px;height:8px;border-radius:50%;background:var(--accent);flex-shrink:0;"></span>
               <span class="clabel">${g.item}</span>
             </div>`).join('')
@@ -2054,6 +2105,15 @@
       /* =====================================================================
          5. EVENT WIRING
          ===================================================================== */
+      function stepCalendar(dir) {
+        const d = parseISO(state.anchorISO);
+        if (state.calView === 'month') d.setMonth(d.getMonth() + dir);
+        else if (state.calView === 'day') d.setDate(d.getDate() + dir);
+        else d.setDate(d.getDate() + dir * 7);
+        state.anchorISO = toISO(d);
+        renderCalendar();
+      }
+
       document.addEventListener('click', (e) => {
         if (state.view === 'hub' && state.person !== 'All') filterSec = 60;
         if (state.view === 'home') hcSec = 120;
@@ -2072,6 +2132,13 @@
 
         const mday = e.target.closest('[data-mday]');
         if (mday) { state.anchorISO = mday.getAttribute('data-mday'); state.calView = 'week'; renderCalendar(); return; }
+
+        const openGroc = e.target.closest('[data-open-groc]');
+        if (openGroc) {
+          renderExpandedGroceries();
+          document.getElementById('modal-groc-exp').classList.add('open');
+          return;
+        }
 
         const ch = e.target.closest('[data-chore]');
         if (ch) {
@@ -2172,17 +2239,24 @@
         if (state.view !== 'home') switchView('home');
       });
 
-      document.getElementById('cal-prev').addEventListener('click', () => {
-        const d = parseISO(state.anchorISO);
-        state.calView === 'month' ? d.setMonth(d.getMonth() - 1) : d.setDate(d.getDate() - 7);
-        state.anchorISO = toISO(d); renderCalendar();
-      });
+      document.getElementById('cal-prev').addEventListener('click', () => stepCalendar(-1));
       document.getElementById('cal-today').addEventListener('click', () => { state.anchorISO = TODAY_ISO; renderCalendar(); });
-      document.getElementById('cal-next').addEventListener('click', () => {
-        const d = parseISO(state.anchorISO);
-        state.calView === 'month' ? d.setMonth(d.getMonth() + 1) : d.setDate(d.getDate() + 7);
-        state.anchorISO = toISO(d); renderCalendar();
-      });
+      document.getElementById('cal-next').addEventListener('click', () => stepCalendar(1));
+
+      // Swipe Left / Right on Calendar Grid
+      let calTouchX = 0, calTouchY = 0;
+      const calHostEl = document.getElementById('cal-host');
+      calHostEl.addEventListener('touchstart', (e) => {
+        calTouchX = e.changedTouches[0].clientX;
+        calTouchY = e.changedTouches[0].clientY;
+      }, { passive: true });
+      calHostEl.addEventListener('touchend', (e) => {
+        const dx = e.changedTouches[0].clientX - calTouchX;
+        const dy = e.changedTouches[0].clientY - calTouchY;
+        if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+          stepCalendar(dx < 0 ? 1 : -1);
+        }
+      }, { passive: true });
 
       document.getElementById('groc-input').addEventListener('input', () => updateAddButtonState('groc-input', 'groc-add-btn'));
       document.getElementById('groc-form').addEventListener('submit', (e) => {
@@ -2230,7 +2304,6 @@
         document.getElementById('live-ampm').textContent = dp.hour >= 12 ? 'PM' : 'AM';
         document.getElementById('live-date').textContent = `${dp.weekday}, ${MSHORT[dp.month - 1]} ${dp.day}`;
 
-        // Roll over midnight automatically in Denver time
         if (dp.iso !== TODAY_ISO) {
           TODAY_ISO = dp.iso;
           state.anchorISO = TODAY_ISO;
@@ -2273,24 +2346,20 @@
         }
       }
 
-      /* Dynamic trip detection from all-day Google Calendar events (next 7 days, with location) */
       async function detectUpcomingCalendarTrips() {
         const today = parseISO(TODAY_ISO);
         const tabBar = document.getElementById('wx-tabs');
         if (!tabBar) return;
 
-        // Find all-day events happening now or within 7 days that have a real location
         const candidates = (state.events || []).filter(e => {
           if (!e.allDay || !e.loc || !e.loc.trim()) return false;
           const loc = e.loc.trim().toLowerCase();
-          // Skip home / generic / local non-trip labels
           if (['denver', 'home', 'dps', 'front porch', 'kitchen', 'mudroom', 'living room', 'wash park', 'school'].includes(loc)) return false;
           if (loc.includes('eldora') || loc.includes('nederland') || loc.includes('turks')) return false;
           const diff = Math.round((parseISO(e.date) - today) / 86400000);
           return diff >= 0 && diff <= 7;
         });
 
-        // Deduplicate by location name
         const seen = new Set();
         for (const ev of candidates) {
           const locQuery = ev.loc.trim();
