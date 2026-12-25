@@ -1246,15 +1246,9 @@
                 <span id="live-wx-pill">Loading weather…</span>
                 <span style="font-size:15px;opacity:0.7;">▾</span>
               </button>
-              <div id="view-toggle" class="view-toggle" role="group" aria-label="Switch view">
-                <span class="view-toggle-slider"></span>
-                <button type="button" id="btn-tab-hub" class="vt-btn active" title="Family Calendar & Chores">
-                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                </button>
-                <button type="button" id="btn-tab-home" class="vt-btn" title="Home Control">
-                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V10"/><path d="M9 17h6"/><path d="M9 13h6"/></svg>
-                </button>
-              </div>
+              <button type="button" id="btn-open-ghome" class="home-icon-btn" title="Open Google Home">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V10"/><path d="M9 17h6"/><path d="M9 13h6"/></svg>
+              </button>
             </div>
           </header>
 
@@ -2295,11 +2289,14 @@
         scaleFrame();
       });
 
-      document.getElementById('btn-tab-hub').addEventListener('click', () => {
-        if (state.view !== 'hub') switchView('hub');
-      });
-      document.getElementById('btn-tab-home').addEventListener('click', () => {
-        if (state.view !== 'home') switchView('home');
+      document.getElementById('btn-open-ghome').addEventListener('click', () => {
+        const isAndroid = /Android/i.test(navigator.userAgent);
+        if (isAndroid) {
+          // Opens the installed Google Home Android app directly
+          window.location.href = 'intent://#Intent;package=com.google.android.apps.chromecast.app;end';
+        } else {
+          window.open('https://home.google.com', '_blank', 'noopener');
+        }
       });
 
       document.getElementById('cal-prev').addEventListener('click', () => stepCalendar(-1));
