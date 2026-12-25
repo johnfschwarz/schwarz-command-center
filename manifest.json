@@ -1,0 +1,16 @@
+{
+"name": "Schwarz Family Command Center",
+"short_name": "Command Center",
+"start_url": "./family_command_center.html",
+"display": "fullscreen",
+"orientation": "portrait",
+"background_color": "#0c0f15",
+"theme_color": "#0c0f15",
+"icons": [
+{
+"src": "https://raw.githubusercontent.com/google/material-design-icons/master/png/action/event/materialicons/48dp/2x/baseline_event_black_48dp.png",
+"sizes": "96x96",
+"type": "image/png"
+}
+]
+}
