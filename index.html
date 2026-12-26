@@ -1239,8 +1239,11 @@
                 <button type="button" id="btn-close-detail" style="width:46px;height:46px;border-radius:12px;background:var(--bg-sub);border:1.5px solid var(--border);font-size:22px;color:var(--text-2);flex-shrink:0;">✕</button>
               </div>
               <div id="ed-body" style="display:flex;flex-direction:column;gap:14px;"></div>
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:26px;padding-top:18px;border-top:1.5px solid var(--border);">
-                <button type="button" id="btn-delete-event" class="btn-sm" style="color:var(--danger);border-color:rgba(239,68,68,0.45);background:rgba(239,68,68,0.12);">Delete Event</button>
+              <div id="ed-actions" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:26px;padding-top:18px;border-top:1.5px solid var(--border);">
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <button type="button" id="btn-delete-event" class="btn-sm" style="color:var(--danger);border-color:rgba(239,68,68,0.45);background:rgba(239,68,68,0.12);">Delete Event</button>
+                  <button type="button" id="btn-hide-event" class="btn-sm">Hide on Display</button>
+                </div>
                 <button type="button" id="btn-done-detail" class="btn-accent">Close</button>
               </div>
             </div>
@@ -1410,6 +1413,13 @@
         const endD = e.endDate || e.date;
         return startD <= iso && endD >= iso;
       }
+      function getEventHideKey(e) {
+        return `${e.id}|${e.date}|${String(e.title || '').trim().toLowerCase()}`;
+      }
+      function isEventHidden(e) {
+        const hidden = Array.isArray(state.hiddenEventKeys) ? state.hiddenEventKeys : [];
+        return hidden.includes(getEventHideKey(e)) || hidden.includes(String(e.id));
+      }
 
       function updateCountdowns() {
         const today = parseISO(TODAY_ISO);
@@ -1445,6 +1455,7 @@
           anchorISO: TODAY_ISO,
           person: 'All',
           grocCat: 'All',
+          hiddenEventKeys: [],
           events: [
             { id: 1, date: '2026-12-20', allDay: false, start: 10.0, end: 11.5, title: 'Kaylee Volleyball', person: 'Kaylee', loc: 'South Suburban' },
             { id: 2, date: '2026-12-20', allDay: false, start: 14.25, end: 17.5, title: 'Broncos Game', person: 'John', loc: 'Living Room' },
@@ -1492,7 +1503,11 @@
         const raw = Store.get(STATE_KEY);
         const def = defaultState();
         if (!raw) return def;
-        try { return Object.assign(def, JSON.parse(raw), { person: 'All', anchorISO: TODAY_ISO }); } catch (e) { return def; }
+        try {
+          const parsed = Object.assign(def, JSON.parse(raw), { person: 'All', anchorISO: TODAY_ISO });
+          if (!Array.isArray(parsed.hiddenEventKeys)) parsed.hiddenEventKeys = [];
+          return parsed;
+        } catch (e) { return def; }
       })();
 
       function save() { Store.set(STATE_KEY, JSON.stringify(state)); }
@@ -1575,7 +1590,11 @@
             if (!silent) toast('Sync error: ' + data.error);
             return;
           }
-          if (Array.isArray(data.events)) state.events = data.events;
+          if (Array.isArray(data.events)) {
+            const localOnly = state.events.filter(x => Boolean(x.fromApp));
+            const synced = data.events.map(x => Object.assign({}, x, { fromApp: false }));
+            state.events = synced.concat(localOnly);
+          }
           if (Array.isArray(data.chores)) state.chores = data.chores;
           if (Array.isArray(data.groceries)) state.groceries = filterQueuedGroceries(data.groceries);
           save();
@@ -1601,7 +1620,12 @@
           const data = await res.json();
           if (data && Array.isArray(data.chores)) { state.chores = data.chores; renderChores(); renderFilters(); if (document.getElementById('modal-chores-exp').classList.contains('open')) renderExpandedChores(); }
           if (data && Array.isArray(data.groceries)) { state.groceries = filterQueuedGroceries(data.groceries); renderGroceries(); if (document.getElementById('modal-groc-exp').classList.contains('open')) renderExpandedGroceries(); }
-          if (data && Array.isArray(data.events)) { state.events = data.events; renderCalendar(); }
+          if (data && Array.isArray(data.events)) {
+            const localOnly = state.events.filter(x => Boolean(x.fromApp));
+            const synced = data.events.map(x => Object.assign({}, x, { fromApp: false }));
+            state.events = synced.concat(localOnly);
+            renderCalendar();
+          }
           save();
         } catch (err) {
           toast('Could not reach Google Sheet');
@@ -1676,6 +1700,7 @@
         const anchor = parseISO(state.anchorISO);
         const isDark = document.documentElement.classList.contains('dark');
         const evs = state.events.filter(e => {
+          if (isEventHidden(e)) return false;
           if (state.person === 'All') return true;
           const list = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
           return list.includes(state.person) || list.includes('Family');
@@ -1754,7 +1779,7 @@
             const iso = toISO(dt);
             const dayEvs = evs.filter(e => eventCoversDate(e, iso)).sort(sortByFamilyFirst);
             const dayBdays = dayEvs.filter(isBirthdayEvent);
-            const dayOots = dayEvs.filter(isOutOfTownEvent);
+            const dayOots = dayEvs.filter(e => eventCoversDate(e, iso) && isOutOfTownEvent(e));
             const hasBday = dayBdays.length > 0;
             const ootStyle = getDayOutOfTownStyle(dayOots, isDark);
             const pills = dayEvs.slice(0, 4).map(e => {
@@ -1795,7 +1820,7 @@
           }).join('');
 
           const allCells = colPeople.map(name => {
-            const pEvs = state.events.filter(e => {
+            const pEvs = evs.filter(e => {
               if (!eventCoversDate(e, state.anchorISO) || !e.allDay || isBirthdayEvent(e)) return false;
               const list = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
               return state.person === 'All' ? list.includes(name) : (list.includes(name) || list.includes('Family'));
@@ -1810,7 +1835,7 @@
           const axis = Array.from({ length: span }, (_, i) => `<div class="axis-cell">${i > 0 ? `<span>${fmtHour(startH + i)}</span>` : ''}</div>`).join('');
           const slots = Array.from({ length: span }, () => `<div class="hr-slot"></div>`).join('');
           const cols = colPeople.map((name, idx) => {
-            const colEvs = state.events.filter(e => {
+            const colEvs = evs.filter(e => {
               if (!eventCoversDate(e, state.anchorISO) || e.allDay) return false;
               const list = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
               return state.person === 'All' ? list.includes(name) : (list.includes(name) || list.includes('Family'));
@@ -2050,7 +2075,8 @@
           end: Math.max(sh + (sm||0)/60 + 0.5, eh + (em||0)/60),
           title,
           person: document.getElementById('ev-person').value,
-          loc: document.getElementById('ev-loc').value.trim() || 'Denver'
+          loc: document.getElementById('ev-loc').value.trim() || 'Denver',
+          fromApp: true
         };
         state.events.push(newEv);
         save();
@@ -2194,7 +2220,7 @@
       }
 
       function openBirthdaysForDate(isoDate) {
-        const bdays = state.events.filter(x => eventCoversDate(x, isoDate) && isBirthdayEvent(x));
+        const bdays = state.events.filter(x => !isEventHidden(x) && eventCoversDate(x, isoDate) && isBirthdayEvent(x));
         if (!bdays.length) return;
         if (bdays.length === 1) {
           openEventDetail(bdays[0].id);
@@ -2208,6 +2234,7 @@
         document.getElementById('ed-color-dot').style.background = '#ec4899';
         document.getElementById('ed-title').textContent = `Birthdays — ${MSHORT[dt.getMonth()]} ${dt.getDate()}`;
         document.getElementById('btn-delete-event').classList.add('hidden');
+        document.getElementById('btn-hide-event').classList.add('hidden');
 
         const rowsHtml = bdays.map(ev => {
           const peopleList = Array.isArray(ev.people) && ev.people.length ? ev.people : [ev.person];
@@ -2233,7 +2260,9 @@
         const ev = state.events.find(x => String(x.id) === String(id));
         if (!ev) return;
         activeEventId = ev.id;
-        document.getElementById('btn-delete-event').classList.remove('hidden');
+        const canDeleteDirectly = Boolean(ev.fromApp);
+        document.getElementById('btn-delete-event').classList.toggle('hidden', !canDeleteDirectly);
+        document.getElementById('btn-hide-event').classList.toggle('hidden', canDeleteDirectly);
         const peopleList = Array.isArray(ev.people) && ev.people.length ? ev.people : [ev.person];
         const primaryPerson = (state.person !== 'All' && peopleList.includes(state.person)) ? state.person : (peopleList.length > 1 ? 'Family' : ev.person);
         const p = PEOPLE[primaryPerson] || PEOPLE.Family;
@@ -2253,6 +2282,11 @@
         const mapsUrl = showQr ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(ev.loc.trim())}` : '';
         const qrUrl = showQr ? `https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=6&data=${encodeURIComponent(mapsUrl)}` : '';
         const badgesHtml = peopleList.map(name => `<span class="badge" style="background:${(PEOPLE[name] || PEOPLE.Family).hex};color:#fff;font-size:16px;padding:6px 14px;">${name}</span>`).join('');
+        const syncNoteHtml = !canDeleteDirectly
+          ? `<div style="padding:14px 16px;border-radius:14px;background:var(--bg-sub);border:1.5px solid var(--border);font-size:16px;color:var(--text-2);line-height:1.4;">
+              <strong>Synced Calendar Event:</strong> To delete or edit this event permanently, open its source calendar in Google Calendar. You can also hide it here on the display.
+            </div>`
+          : '';
 
         document.getElementById('ed-color-dot').style.background = isBirthdayEvent(ev) ? '#ec4899' : p.hex;
         document.getElementById('ed-title').textContent = ev.title;
@@ -2272,6 +2306,7 @@
             <span style="font-size:24px;">👤</span>
             <div style="display:flex;flex-wrap:wrap;gap:8px;">${badgesHtml}</div>
           </div>
+          ${syncNoteHtml}
           ${showQr ? `
           <div style="margin-top:8px;padding:16px;border-radius:18px;background:var(--bg-sub);border:1.5px solid var(--border);display:flex;align-items:center;gap:18px;">
             <img src="${qrUrl}" alt="Scan for directions" style="width:124px;height:124px;border-radius:12px;background:#fff;padding:4px;flex-shrink:0;" onerror="this.style.display='none'" />
@@ -2287,6 +2322,7 @@
       function closeEventDetail() {
         document.getElementById('modal-event-detail').classList.remove('open');
         document.getElementById('btn-delete-event').classList.remove('hidden');
+        document.getElementById('btn-hide-event').classList.remove('hidden');
         activeEventId = null;
       }
 
@@ -2296,11 +2332,23 @@
       document.getElementById('btn-delete-event').addEventListener('click', () => {
         if (activeEventId == null) return;
         const ev = state.events.find(x => x.id === activeEventId);
+        if (!ev || !ev.fromApp) return;
         state.events = state.events.filter(x => x.id !== activeEventId);
         save();
         closeEventDetail();
         renderCalendar();
-        if (ev) toast(`Deleted "${ev.title}"`);
+        toast(`Deleted "${ev.title}"`);
+      });
+      document.getElementById('btn-hide-event').addEventListener('click', () => {
+        if (activeEventId == null) return;
+        const ev = state.events.find(x => x.id === activeEventId);
+        if (!ev) return;
+        const key = getEventHideKey(ev);
+        if (!state.hiddenEventKeys.includes(key)) state.hiddenEventKeys.push(key);
+        save();
+        closeEventDetail();
+        renderCalendar();
+        toast(`Hid "${ev.title}" on display`);
       });
 
       function renderExpandedChores() {
