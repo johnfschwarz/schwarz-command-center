@@ -1082,6 +1082,7 @@
 
             <div id="filter-bar" class="card filter-bar">
               <div id="person-pills" class="filter-pills"></div>
+              <button type="button" id="btn-open-unhide" class="btn-sm hidden">Unhide (0)</button>
             </div>
 
             <section class="middle-row">
@@ -1245,6 +1246,24 @@
                   <button type="button" id="btn-hide-event" class="btn-sm">Hide on Display</button>
                 </div>
                 <button type="button" id="btn-done-detail" class="btn-accent">Close</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- UNHIDE EVENTS MODAL -->
+          <div id="modal-unhide" class="modal-bg">
+            <div class="modal-card" style="width:660px;max-height:80%;display:flex;flex-direction:column;gap:16px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex:0 0 auto;">
+                <div>
+                  <h3 style="font-size:26px;font-weight:800;">Hidden Display Events</h3>
+                  <div style="font-size:16px;color:var(--text-2);margin-top:2px;">Restore any event hidden from the wall display</div>
+                </div>
+                <button type="button" id="btn-close-unhide" style="width:46px;height:46px;border-radius:12px;background:var(--bg-sub);border:1.5px solid var(--border);font-size:22px;color:var(--text-2);">✕</button>
+              </div>
+              <div id="unhide-list" class="check-list scroll-y" style="gap:10px;"></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding-top:14px;border-top:1.5px solid var(--border);flex:0 0 auto;">
+                <button type="button" id="btn-unhide-all" class="btn-sm">Unhide All</button>
+                <button type="button" id="btn-done-unhide" class="btn-accent">Done</button>
               </div>
             </div>
           </div>
@@ -1419,6 +1438,36 @@
       function isEventHidden(e) {
         const hidden = Array.isArray(state.hiddenEventKeys) ? state.hiddenEventKeys : [];
         return hidden.includes(getEventHideKey(e)) || hidden.includes(String(e.id));
+      }
+
+      function updateUnhideButton() {
+        const btn = document.getElementById('btn-open-unhide');
+        if (!btn) return;
+        const count = Array.isArray(state.hiddenEventKeys) ? state.hiddenEventKeys.length : 0;
+        btn.textContent = `Unhide (${count})`;
+        btn.classList.toggle('hidden', count === 0);
+      }
+
+      function renderUnhideModal() {
+        const list = document.getElementById('unhide-list');
+        const hidden = Array.isArray(state.hiddenEventKeys) ? state.hiddenEventKeys : [];
+        if (!hidden.length) {
+          list.innerHTML = `<div style="padding:28px;text-align:center;font-size:19px;color:var(--text-3);">No hidden events on display</div>`;
+          return;
+        }
+        list.innerHTML = hidden.map(key => {
+          const matched = state.events.find(ev => getEventHideKey(ev) === key || String(ev.id) === key);
+          const parts = key.split('|');
+          const title = matched ? matched.title : (parts[2] || key);
+          const dateStr = matched ? matched.date : (parts[1] || '');
+          return `<div class="check-row" style="padding:12px 16px;cursor:default;">
+            <div style="flex:1 1 auto;min-width:0;">
+              <div class="clabel" style="font-size:19px;">${title}</div>
+              ${dateStr ? `<div style="font-size:15px;color:var(--text-2);margin-top:2px;">${dateStr}</div>` : ''}
+            </div>
+            <button type="button" class="btn-sm" data-unhide-key="${encodeURIComponent(key)}">Unhide</button>
+          </div>`;
+        }).join('');
       }
 
       function updateCountdowns() {
@@ -1602,8 +1651,10 @@
           renderCalendar();
           renderChores();
           renderGroceries();
+          updateUnhideButton();
           if (document.getElementById('modal-chores-exp').classList.contains('open')) renderExpandedChores();
           if (document.getElementById('modal-groc-exp').classList.contains('open')) renderExpandedGroceries();
+          if (document.getElementById('modal-unhide').classList.contains('open')) renderUnhideModal();
           if (!silent) toast('Synced with Google Sheet');
         } catch (err) {
           if (!silent) toast('Offline — using saved data');
@@ -1835,8 +1886,8 @@
           const axis = Array.from({ length: span }, (_, i) => `<div class="axis-cell">${i > 0 ? `<span>${fmtHour(startH + i)}</span>` : ''}</div>`).join('');
           const slots = Array.from({ length: span }, () => `<div class="hr-slot"></div>`).join('');
           const cols = colPeople.map((name, idx) => {
-            const colEvs = evs.filter(e => {
-              if (!eventCoversDate(e, state.anchorISO) || e.allDay) return false;
+            const colEvs = state.events.filter(e => {
+              if (isEventHidden(e) || !eventCoversDate(e, state.anchorISO) || e.allDay) return false;
               const list = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
               return state.person === 'All' ? list.includes(name) : (list.includes(name) || list.includes('Family'));
             });
@@ -1958,6 +2009,18 @@
         const evEl = e.target.closest('[data-ev-id]');
         if (evEl) { openEventDetail(evEl.getAttribute('data-ev-id')); return; }
 
+        const uhBtn = e.target.closest('[data-unhide-key]');
+        if (uhBtn) {
+          const targetKey = decodeURIComponent(uhBtn.getAttribute('data-unhide-key'));
+          state.hiddenEventKeys = (state.hiddenEventKeys || []).filter(k => k !== targetKey);
+          save();
+          updateUnhideButton();
+          renderUnhideModal();
+          renderCalendar();
+          toast('Event restored to display');
+          return;
+        }
+
         const pBtn = e.target.closest('[data-person]');
         if (pBtn) { const p = pBtn.getAttribute('data-person'); setPerson(state.person === p && p !== 'All' ? 'All' : p); return; }
 
@@ -1997,6 +2060,22 @@
           }
           return;
         }
+      });
+
+      document.getElementById('btn-open-unhide').addEventListener('click', () => {
+        renderUnhideModal();
+        document.getElementById('modal-unhide').classList.add('open');
+      });
+      document.getElementById('btn-close-unhide').addEventListener('click', () => document.getElementById('modal-unhide').classList.remove('open'));
+      document.getElementById('btn-done-unhide').addEventListener('click', () => document.getElementById('modal-unhide').classList.remove('open'));
+      document.getElementById('modal-unhide').addEventListener('click', (e) => { if (e.target.id === 'modal-unhide') document.getElementById('modal-unhide').classList.remove('open'); });
+      document.getElementById('btn-unhide-all').addEventListener('click', () => {
+        state.hiddenEventKeys = [];
+        save();
+        updateUnhideButton();
+        renderUnhideModal();
+        renderCalendar();
+        toast('All hidden events restored');
       });
 
       document.getElementById('btn-theme').addEventListener('click', () => {
@@ -2346,6 +2425,7 @@
         const key = getEventHideKey(ev);
         if (!state.hiddenEventKeys.includes(key)) state.hiddenEventKeys.push(key);
         save();
+        updateUnhideButton();
         closeEventDetail();
         renderCalendar();
         toast(`Hid "${ev.title}" on display`);
@@ -2423,7 +2503,7 @@
       });
 
       updateClock(); updateCountdowns(); setInterval(updateClock, 15000);
-      renderFilters(); renderCalendar(); renderChores(); renderGroceries();
+      renderFilters(); updateUnhideButton(); renderCalendar(); renderChores(); renderGroceries();
       scaleFrame();
       syncFromSheet(true);
       setInterval(() => syncFromSheet(true), 180000);
