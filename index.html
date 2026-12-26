@@ -502,7 +502,7 @@
     .allday-chip:hover { filter: brightness(1.1); }
     .allday-chip.past { opacity: 0.45; filter: saturate(0.45); }
 
-    /* Left-side Birthday Ribbon on Day Column (Upright cake, original rotated text) */
+    /* Left-side Birthday Ribbon on Day Column */
     .bday-ribbon {
       position: absolute;
       top: 0;
@@ -513,20 +513,13 @@
       color: #fff;
       z-index: 4;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 4px;
       padding: 6px 2px;
       cursor: pointer;
       border-right: 1.5px solid rgba(255, 255, 255, 0.28);
       box-shadow: 2px 0 8px rgba(236, 72, 153, 0.35);
       overflow: hidden;
-    }
-    .bday-ribbon-icon {
-      font-size: 13px;
-      line-height: 1;
-      flex-shrink: 0;
     }
     .bday-ribbon-text {
       writing-mode: vertical-rl;
@@ -537,7 +530,7 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-height: 82%;
+      max-height: 90%;
     }
     .bday-ribbon:hover { filter: brightness(1.12); }
 
@@ -1782,7 +1775,7 @@
             });
             const dayBdays = idx === 0 ? evs.filter(e => e.date === state.anchorISO && isBirthdayEvent(e)) : [];
             const bdayRibbon = dayBdays.length
-              ? `<div class="bday-ribbon" data-bday-date="${state.anchorISO}" title="${dayBdays.map(b => b.title).join(', ')}"><span class="bday-ribbon-icon">🎂</span><span class="bday-ribbon-text">${dayBdays.map(formatBirthdayName).join(' • ')}</span></div>`
+              ? `<div class="bday-ribbon" data-bday-date="${state.anchorISO}" title="${dayBdays.map(b => b.title).join(', ')}"><span class="bday-ribbon-text">${dayBdays.map(formatBirthdayName).join(' • ')}</span></div>`
               : '';
             const blocks = renderEventBlocks(colEvs, startH, span, name);
             return `<div class="day-col${dayBdays.length ? ' has-bday' : ''}">${bdayRibbon}${slots}${blocks}${showNowLine ? `<div class="now-line" style="top:${nowPct}%;"></div>` : ''}</div>`;
@@ -1820,7 +1813,7 @@
         const cols = days.map(d => {
           const bdayEvs = evs.filter(e => e.date === d.iso && isBirthdayEvent(e));
           const bdayRibbon = bdayEvs.length
-            ? `<div class="bday-ribbon" data-bday-date="${d.iso}" title="${bdayEvs.map(b => b.title).join(', ')}"><span class="bday-ribbon-icon">🎂</span><span class="bday-ribbon-text">${bdayEvs.map(formatBirthdayName).join(' • ')}</span></div>`
+            ? `<div class="bday-ribbon" data-bday-date="${d.iso}" title="${bdayEvs.map(b => b.title).join(', ')}"><span class="bday-ribbon-text">${bdayEvs.map(formatBirthdayName).join(' • ')}</span></div>`
             : '';
           const colEvs = evs.filter(e => e.date === d.iso && !e.allDay && !isBirthdayEvent(e));
           const blocks = renderEventBlocks(colEvs, startH, span);
