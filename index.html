@@ -1752,9 +1752,9 @@
           for (let i = 0; i < rows * 7; i++) {
             const dt = new Date(gridStart); dt.setDate(gridStart.getDate() + i);
             const iso = toISO(dt);
-            const dayEvs = evs.filter(e => eventCoversDate(e, iso)).sort(sortByFamilyFirst);
+            const dayEvs = evs.filter(e => e.date === iso).sort(sortByFamilyFirst);
             const dayBdays = dayEvs.filter(isBirthdayEvent);
-            const dayOots = dayEvs.filter(isOutOfTownEvent);
+            const dayOots = evs.filter(e => eventCoversDate(e, iso) && isOutOfTownEvent(e));
             const hasBday = dayBdays.length > 0;
             const ootStyle = getDayOutOfTownStyle(dayOots, isDark);
             const pills = dayEvs.slice(0, 4).map(e => {
@@ -1796,7 +1796,7 @@
 
           const allCells = colPeople.map(name => {
             const pEvs = state.events.filter(e => {
-              if (!eventCoversDate(e, state.anchorISO) || !e.allDay || isBirthdayEvent(e)) return false;
+              if (e.date !== state.anchorISO || !e.allDay || isBirthdayEvent(e)) return false;
               const list = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
               return state.person === 'All' ? list.includes(name) : (list.includes(name) || list.includes('Family'));
             }).sort(sortByFamilyFirst);
@@ -1811,11 +1811,11 @@
           const slots = Array.from({ length: span }, () => `<div class="hr-slot"></div>`).join('');
           const cols = colPeople.map((name, idx) => {
             const colEvs = state.events.filter(e => {
-              if (!eventCoversDate(e, state.anchorISO) || e.allDay) return false;
+              if (e.date !== state.anchorISO || e.allDay) return false;
               const list = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
               return state.person === 'All' ? list.includes(name) : (list.includes(name) || list.includes('Family'));
             });
-            const dayBdays = idx === 0 ? evs.filter(e => eventCoversDate(e, state.anchorISO) && isBirthdayEvent(e)) : [];
+            const dayBdays = idx === 0 ? evs.filter(e => e.date === state.anchorISO && isBirthdayEvent(e)) : [];
             const hasBdaySidebar = dayBdays.length > 0;
             const bdayRibbon = hasBdaySidebar
               ? `<div class="bday-ribbon" data-bday-date="${state.anchorISO}" title="${dayBdays.map(b => b.title).join(', ')}"><span class="bday-ribbon-text">${dayBdays.map(formatBirthdayName).join(' • ')}</span></div>`
@@ -1852,7 +1852,7 @@
         const nowPct = ((nowDec - startH) / span) * 100;
 
         const headCells = days.map(d => `<div class="cal-head-cell"><span class="dow ${d.iso === TODAY_ISO ? 'today' : ''}">${d.dow}</span><span class="dnum ${d.iso === TODAY_ISO ? 'today' : ''}">${d.num}</span></div>`).join('');
-        const allCells = days.map(d => `<div class="allday-cell">${evs.filter(e => eventCoversDate(e, d.iso) && e.allDay && !isBirthdayEvent(e)).sort(sortByFamilyFirst).map(e => {
+        const allCells = days.map(d => `<div class="allday-cell">${evs.filter(e => e.date === d.iso && e.allDay && !isBirthdayEvent(e)).sort(sortByFamilyFirst).map(e => {
           const peopleList = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
           const displayPerson = state.person !== 'All' && peopleList.includes(state.person) ? state.person : (peopleList.length > 1 ? 'Family' : e.person);
           return `<div class="allday-chip${isPastEvent(e) ? ' past' : ''}" data-ev-id="${e.id}" style="background:${(PEOPLE[displayPerson]||PEOPLE.Family).hex};">${e.title}</div>`;
@@ -1860,14 +1860,14 @@
         const axis = Array.from({ length: span }, (_, i) => `<div class="axis-cell">${i > 0 ? `<span>${fmtHour(startH + i)}</span>` : ''}</div>`).join('');
         const slots = Array.from({ length: span }, () => `<div class="hr-slot"></div>`).join('');
         const cols = days.map(d => {
-          const bdayEvs = evs.filter(e => eventCoversDate(e, d.iso) && isBirthdayEvent(e));
+          const bdayEvs = evs.filter(e => e.date === d.iso && isBirthdayEvent(e));
           const dayOots = evs.filter(e => eventCoversDate(e, d.iso) && isOutOfTownEvent(e));
           const hasBdaySidebar = bdayEvs.length > 0;
           const bdayRibbon = hasBdaySidebar
             ? `<div class="bday-ribbon" data-bday-date="${d.iso}" title="${bdayEvs.map(b => b.title).join(', ')}"><span class="bday-ribbon-text">${bdayEvs.map(formatBirthdayName).join(' • ')}</span></div>`
             : '';
           const ootStyle = getDayOutOfTownStyle(dayOots, isDark);
-          const colEvs = evs.filter(e => eventCoversDate(e, d.iso) && !e.allDay);
+          const colEvs = evs.filter(e => e.date === d.iso && !e.allDay);
           const blocks = renderEventBlocks(colEvs, startH, span, undefined, hasBdaySidebar);
           return `<div class="day-col${hasBdaySidebar ? ' has-bday' : ''}" style="${ootStyle}">${bdayRibbon}${slots}${blocks}${(d.iso === TODAY_ISO && showNowLine) ? `<div class="now-line" style="top:${nowPct}%;"></div>` : ''}</div>`;
         }).join('');
