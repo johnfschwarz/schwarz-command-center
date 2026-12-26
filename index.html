@@ -1964,7 +1964,7 @@
           list.innerHTML = `<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--text-2);font-size:20px;background:var(--bg-sub);border-radius:16px;border:1.5px dashed var(--border);"><strong>No chores assigned</strong><span style="margin-top:6px;">Personal schedule only for ${pf}.</span></div>`;
           return;
         }
-        const items = pf === 'All' ? state.chores : state.chores.filter(c => c.kid === pf);
+        const items = (pf === 'All' ? state.chores : state.chores.filter(c => c.kid === pf)).slice().sort((a, b) => Number(a.done) - Number(b.done));
         const done = items.filter(c => c.done).length;
         const pct = items.length ? Math.round((done / items.length) * 100) : 0;
         badge.textContent = pf === 'All' ? 'All Kids' : pf;
@@ -2436,7 +2436,7 @@
         const doneTotal = state.chores.filter(c => c.done).length;
         document.getElementById('exp-chore-sub').textContent = `${doneTotal}/${state.chores.length} completed today • Tap any item to toggle`;
         document.getElementById('exp-chores-body').innerHTML = kids.map(kid => {
-          const items = state.chores.filter(c => c.kid === kid);
+          const items = state.chores.filter(c => c.kid === kid).slice().sort((a, b) => Number(a.done) - Number(b.done));
           const done = items.filter(c => c.done).length;
           const pct = items.length ? Math.round((done / items.length) * 100) : 0;
           return `<div class="exp-kid-col">
