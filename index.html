@@ -502,7 +502,7 @@
     .allday-chip:hover { filter: brightness(1.1); }
     .allday-chip.past { opacity: 0.45; filter: saturate(0.45); }
 
-    /* Left-side Birthday Ribbon on Day Column (Upright vertical orientation) */
+    /* Left-side Birthday Ribbon on Day Column (Upright cake, original rotated text) */
     .bday-ribbon {
       position: absolute;
       top: 0;
@@ -530,6 +530,7 @@
     }
     .bday-ribbon-text {
       writing-mode: vertical-rl;
+      transform: rotate(180deg);
       font-size: 11.5px;
       font-weight: 800;
       letter-spacing: 0.03em;
@@ -1760,29 +1761,31 @@
 
           const allCells = colPeople.map(name => {
             const pEvs = state.events.filter(e => {
-              if (e.date !== state.anchorISO || !e.allDay) return false;
+              if (e.date !== state.anchorISO || !e.allDay || isBirthdayEvent(e)) return false;
               const list = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
               return state.person === 'All' ? list.includes(name) : (list.includes(name) || list.includes('Family'));
             }).sort(sortByFamilyFirst);
             return `<div class="allday-cell">${pEvs.map(e => {
               const list = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
               const colHex = (list.includes(name) ? (PEOPLE[name] || PEOPLE.Family) : (PEOPLE[e.person] || PEOPLE.Family)).hex;
-              const isB = isBirthdayEvent(e);
-              const attr = isB ? `data-bday-date="${state.anchorISO}"` : `data-ev-id="${e.id}"`;
-              return `<div class="allday-chip${isPastEvent(e) ? ' past' : ''}" ${attr} style="background:${isB ? 'linear-gradient(90deg,#ec4899,#a855f7)' : colHex};">${isB ? '🎂 ' : ''}${e.title}</div>`;
+              return `<div class="allday-chip${isPastEvent(e) ? ' past' : ''}" data-ev-id="${e.id}" style="background:${colHex};">${e.title}</div>`;
             }).join('')}</div>`;
           }).join('');
 
           const axis = Array.from({ length: span }, (_, i) => `<div class="axis-cell">${i > 0 ? `<span>${fmtHour(startH + i)}</span>` : ''}</div>`).join('');
           const slots = Array.from({ length: span }, () => `<div class="hr-slot"></div>`).join('');
-          const cols = colPeople.map(name => {
+          const cols = colPeople.map((name, idx) => {
             const colEvs = state.events.filter(e => {
-              if (e.date !== state.anchorISO || e.allDay) return false;
+              if (e.date !== state.anchorISO || e.allDay || isBirthdayEvent(e)) return false;
               const list = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
               return state.person === 'All' ? list.includes(name) : (list.includes(name) || list.includes('Family'));
             });
+            const dayBdays = idx === 0 ? evs.filter(e => e.date === state.anchorISO && isBirthdayEvent(e)) : [];
+            const bdayRibbon = dayBdays.length
+              ? `<div class="bday-ribbon" data-bday-date="${state.anchorISO}" title="${dayBdays.map(b => b.title).join(', ')}"><span class="bday-ribbon-icon">🎂</span><span class="bday-ribbon-text">${dayBdays.map(formatBirthdayName).join(' • ')}</span></div>`
+              : '';
             const blocks = renderEventBlocks(colEvs, startH, span, name);
-            return `<div class="day-col">${slots}${blocks}${showNowLine ? `<div class="now-line" style="top:${nowPct}%;"></div>` : ''}</div>`;
+            return `<div class="day-col${dayBdays.length ? ' has-bday' : ''}">${bdayRibbon}${slots}${blocks}${showNowLine ? `<div class="now-line" style="top:${nowPct}%;"></div>` : ''}</div>`;
           }).join('');
 
           host.innerHTML = `<div class="cal-head-row" style="grid-template-columns:${gridCols};"><div style="font-size:11px;font-weight:800;color:var(--text-3);display:flex;align-items:flex-end;justify-content:flex-end;padding:0 8px 8px;">MST</div>${headCells}</div>
