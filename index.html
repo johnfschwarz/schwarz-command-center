@@ -10,16 +10,12 @@
   <link rel="manifest" href="./manifest.json" />
   <title>Schwarz Family 27-Inch Vertical Command Center</title>
   <style>
-    /* =========================================================================
-       1. THEME TOKENS (Architectural Dark default + Warm Light)
-       ========================================================================= */
     :root {
       --studio-bg: #0f1115;
       --bezel-bg: #3b4048;
       --bezel-border: #525864;
       --bezel-shadow: 0 30px 80px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 
-      /* Warm Light Theme */
       --bg-app: #f3efe6;
       --bg-card: #ffffff;
       --bg-sub: #f6f3ec;
@@ -86,9 +82,6 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    /* =========================================================================
-       2. STUDIO VIEWPORT + MINIMAL TOP BAR (Zero overlap on mobile)
-       ========================================================================= */
     .studio {
       width: 100vw;
       height: 100vh;
@@ -150,7 +143,6 @@
       position: relative;
     }
 
-    /* Fixed logical 1080x1920 Apolosign 27" screen inside Spruce Gray bezel */
     .bezel-wrap {
       flex-shrink: 0;
       padding: 28px;
@@ -185,9 +177,6 @@
     }
     .bezel-wrap.frameless .screen { border-radius: 0; }
 
-    /* =========================================================================
-       3. SHARED CARDS & CONTROLS (Scaled for 1080x1920 wall readability)
-       ========================================================================= */
     .card {
       background: var(--bg-card);
       border: 1.5px solid var(--border);
@@ -210,7 +199,6 @@
       scrollbar-color: rgba(148,163,184,0.35) transparent;
     }
 
-    /* Top Header Bar inside 1080x1920 */
     .top-bar {
       flex: 0 0 auto;
       flex-direction: row;
@@ -283,72 +271,7 @@
       color: var(--accent-fg);
       border-color: var(--accent);
     }
-    .home-icon-btn .dot {
-      position: absolute;
-      top: 10px;
-      right: 10px;
-      width: 11px;
-      height: 11px;
-      border-radius: 50%;
-      background: var(--ok);
-      border: 2px solid var(--bg-sub);
-    }
 
-    /* Side-by-side sliding view toggle (Calendar | Home) */
-    .view-toggle {
-      position: relative;
-      display: inline-grid;
-      grid-template-columns: 60px 60px;
-      padding: 4px;
-      border-radius: 18px;
-      background: var(--bg-sub);
-      border: 1.5px solid var(--border);
-      height: 64px;
-      align-items: center;
-    }
-    .view-toggle-slider {
-      position: absolute;
-      top: 4px;
-      left: 4px;
-      width: 60px;
-      height: 53px;
-      border-radius: 13px;
-      background: var(--accent);
-      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
-      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-      pointer-events: none;
-      z-index: 0;
-    }
-    .view-toggle.is-home .view-toggle-slider {
-      transform: translateX(60px);
-    }
-    .vt-btn {
-      position: relative;
-      z-index: 1;
-      width: 60px;
-      height: 53px;
-      border-radius: 13px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--text-2);
-      transition: color 0.2s ease;
-    }
-    .vt-btn.active {
-      color: var(--accent-fg);
-    }
-    .vt-btn .dot {
-      position: absolute;
-      top: 8px;
-      right: 8px;
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--ok);
-      border: 2px solid var(--bg-sub);
-    }
-
-    /* Unified Person Filter Bar */
     .filter-bar {
       flex: 0 0 auto;
       flex-direction: row;
@@ -399,9 +322,6 @@
       white-space: nowrap;
     }
 
-    /* =========================================================================
-       4. VIEW 1: MAIN FAMILY HUB
-       ========================================================================= */
     .view-panel {
       flex: 1 1 0%;
       min-height: 0;
@@ -410,7 +330,6 @@
       gap: 18px;
     }
 
-    /* Calendar Hero (~56% height, zero vertical scrolling) */
     .cal-card {
       flex: 56 1 0%;
       min-height: 0;
@@ -596,7 +515,7 @@
     .allday-chip:hover { filter: brightness(1.1); }
     .allday-chip.past { opacity: 0.45; filter: saturate(0.45); }
 
-    /* Left-side Birthday Ribbon on Day Column */
+    /* Left-side Birthday Ribbon */
     .bday-ribbon {
       position: absolute;
       top: 0;
@@ -627,7 +546,6 @@
     }
     .bday-ribbon:hover { filter: brightness(1.12); }
 
-    /* Zero-scroll 16-hour flex/percentage body */
     .cal-body-grid {
       flex: 1 1 0%;
       min-height: 0;
@@ -719,7 +637,6 @@
       background: var(--danger);
     }
 
-    /* Month View */
     .month-head {
       display: grid;
       grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -766,7 +683,6 @@
       border-left-color: #fbcfe8 !important;
     }
 
-    /* Middle Split Row (~31% height) */
     .middle-row {
       flex: 31 1 0%;
       min-height: 0;
@@ -871,25 +787,6 @@
     .t-input { flex: 1 1 auto; }
     .t-input:focus, .s-input:focus { border-color: var(--accent); }
 
-    .cat-row {
-      display: flex;
-      gap: 7px;
-      flex: 0 0 auto;
-      overflow-x: auto;
-    }
-    .cat-chip {
-      padding: 6px 13px;
-      border-radius: 999px;
-      background: var(--bg-sub);
-      border: 1.5px solid var(--border-subtle);
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--text-2);
-      white-space: nowrap;
-    }
-    .cat-chip.active { background: var(--text); color: var(--bg-card); }
-
-    /* Bottom Strip (~10% height, 3 compact tiles) */
     .bottom-strip {
       flex: 10 1 0%;
       min-height: 0;
@@ -924,9 +821,6 @@
       flex-shrink: 0;
     }
 
-    /* =========================================================================
-       5. VIEW 2: DEDICATED HOME CONTROL VIEW
-       ========================================================================= */
     .hc-header {
       flex: 0 0 auto;
       flex-direction: row;
@@ -1048,9 +942,6 @@
       font-weight: 800;
     }
 
-    /* =========================================================================
-       6. MODAL & TOAST (inside 1080x1920 screen)
-       ========================================================================= */
     .modal-bg {
       position: absolute;
       inset: 0;
@@ -1098,9 +989,6 @@
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    /* =========================================================================
-       7. WEATHER & TRIP FORECASTS MODAL
-       ========================================================================= */
     .wx-modal-card {
       width: 920px;
       height: 1380px;
@@ -1115,10 +1003,7 @@
       gap: 20px;
       overflow: hidden;
     }
-    #wx-body {
-      flex: 1 1 0%;
-      min-height: 0;
-    }
+    #wx-body { flex: 1 1 0%; min-height: 0; }
     .wx-tabs {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -1209,9 +1094,6 @@
       font-weight: 700;
     }
 
-    /* =========================================================================
-       8. EXPAND BUTTON & EXPANDED LIST MODALS (Chores & Groceries)
-       ========================================================================= */
     .expand-btn {
       width: 40px;
       height: 40px;
@@ -1268,7 +1150,6 @@
 </head>
 <body>
   <div class="studio">
-    <!-- MINIMAL TOP BAR (Only 2 compact controls) -->
     <div class="studio-bar">
       <span class="studio-label">Apolosign 27" Portrait • 9:16 (1080×1920)</span>
       <div class="studio-controls">
@@ -1277,13 +1158,11 @@
       </div>
     </div>
 
-    <!-- CENTERED SCALED STAGE -->
     <div id="stage" class="stage">
       <div id="bezel" class="bezel-wrap frameless">
         <div class="screen">
           <div id="toast" class="toast"></div>
 
-          <!-- 1. TOP HEADER BAR -->
           <header class="card top-bar">
             <div class="clock-group">
               <div class="clock-time"><span id="live-time">--:--</span><span id="live-ampm" class="clock-ampm">--</span></div>
@@ -1300,9 +1179,7 @@
             </div>
           </header>
 
-          <!-- VIEW 1: MAIN FAMILY HUB -->
           <main id="view-hub" class="view-panel">
-            <!-- Calendar Hero (~56%) -->
             <section class="card cal-card">
               <div class="cal-header">
                 <div class="cal-nav">
@@ -1323,16 +1200,170 @@
               <div id="cal-host" class="cal-grid-wrap"></div>
             </section>
 
-            <!-- 2. UNIFIED PERSON FILTER BAR (Positioned between Calendar & Chores for kids' reach) -->
             <div id="filter-bar" class="card filter-bar">
               <div id="person-pills" class="filter-pills"></div>
             </div>
 
-            <!-- Middle Split Row (~31%) -->
             <section class="middle-row">
-              <!-- Daily Chores -->
               <div class="card sub-card">
                 <div class="sub-head">
                   <div style="display:flex;align-items:center;gap:12px;">
                     <h2 class="sub-title">Daily Chores</h2>
                     <span id="chore-badge" class="badge" style="background:var(--bg-pill);color:var(--text-2);">All Kids</span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:10px;">
+                    <span id="chore-stat" style="font-size:20px;font-weight:800;color:var(--ok);">4/9 • 44%</span>
+                    <button type="button" id="btn-expand-chores" class="expand-btn" title="Expand Daily Chores">⤢</button>
+                  </div>
+                </div>
+                <div class="progress-track"><div id="chore-bar" class="progress-fill" style="width:44%;"></div></div>
+                <div id="chore-list" class="check-list scroll-y"></div>
+              </div>
+
+              <div class="card sub-card">
+                <div class="sub-head">
+                  <h2 class="sub-title">Shopping List</h2>
+                  <button type="button" id="btn-expand-groc" class="expand-btn" title="Expand Shopping List">⤢</button>
+                </div>
+                <form id="groc-form" class="add-form">
+                  <input id="groc-input" class="t-input" type="text" placeholder="Add item..." />
+                  <button type="submit" id="groc-add-btn" class="btn-accent" disabled>Add</button>
+                </form>
+                <div id="groc-list" class="check-list scroll-y"></div>
+              </div>
+            </section>
+
+            <section class="bottom-strip">
+              <div class="card glance dinner">
+                <div>
+                  <div style="font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:var(--accent);">Dinner Tonight</div>
+                  <div style="font-size:22px;font-weight:800;margin-top:3px;color:var(--text-2);">Coming soon</div>
+                </div>
+                <span style="font-size:40px;">🍲</span>
+              </div>
+
+              <div class="card glance eldora" id="tile-eldora">
+                <div>
+                  <div style="font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:#38bdf8;">Upcoming Ski Stay</div>
+                  <div style="font-size:22px;font-weight:800;margin-top:3px;">Nederland / Eldora</div>
+                  <div style="font-size:16px;color:var(--text-2);margin-top:2px;">Dec 26–30</div>
+                </div>
+                <div class="cd-pill" style="background:#0284c7;">
+                  <div id="cd-eldora" style="font-size:26px;font-weight:900;line-height:1;">-</div>
+                  <div id="cd-eldora-lbl" style="font-size:11px;font-weight:800;text-transform:uppercase;">Days</div>
+                </div>
+              </div>
+
+              <div class="card glance turks" id="tile-turks">
+                <div>
+                  <div style="font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:#2dd4bf;">Winter Getaway</div>
+                  <div style="font-size:22px;font-weight:800;margin-top:3px;">Turks &amp; Caicos</div>
+                  <div style="font-size:16px;color:var(--text-2);margin-top:2px;">Jan 23–30</div>
+                </div>
+                <div class="cd-pill" style="background:#0d9488;">
+                  <div id="cd-turks" style="font-size:26px;font-weight:900;line-height:1;">-</div>
+                  <div id="cd-turks-lbl" style="font-size:11px;font-weight:800;text-transform:uppercase;">Days</div>
+                </div>
+              </div>
+            </section>
+          </main>
+
+          <section id="view-home" class="view-panel hidden">
+            <div class="card hc-header">
+              <div style="font-size:26px;font-weight:800;letter-spacing:-0.02em;">Home Control</div>
+              <div id="hc-timer" class="reset-pill">Auto-returns in 2:00</div>
+            </div>
+            <div id="hc-host" class="hc-body scroll-y"></div>
+          </section>
+
+          <div id="modal-add" class="modal-bg">
+            <div class="modal-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
+                <h3 style="font-size:26px;font-weight:800;">Add Schedule Event</h3>
+                <button type="button" id="btn-close-add" style="font-size:28px;color:var(--text-3);">✕</button>
+              </div>
+              <form id="form-add-event">
+                <div class="field">
+                  <label>Event Title</label>
+                  <input id="ev-title" class="t-input" style="width:100%;" type="text" required placeholder="e.g., Ski Boot Fitting" />
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+                  <div class="field">
+                    <label>Person</label>
+                    <select id="ev-person" class="s-input" style="width:100%;">
+                      <option value="Family">Family</option>
+                      <option value="John">John</option>
+                      <option value="Sam">Sam</option>
+                      <option value="Kaylee">Kaylee</option>
+                      <option value="Olivia">Olivia</option>
+                      <option value="Henry">Henry</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label>Start Date</label>
+                    <input id="ev-date" class="t-input" style="width:100%;" type="date" required />
+                  </div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+                  <div class="field">
+                    <label>End Date (optional)</label>
+                    <input id="ev-end-date" class="t-input" style="width:100%;" type="date" />
+                  </div>
+                  <div class="field" style="display:flex;align-items:center;gap:10px;padding-top:26px;">
+                    <input id="ev-allday" type="checkbox" style="width:22px;height:22px;accent-color:var(--accent);" />
+                    <label for="ev-allday" style="margin:0;text-transform:none;font-size:18px;">All-day event</label>
+                  </div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+                  <div class="field">
+                    <label>Start Time</label>
+                    <input id="ev-start" class="t-input" style="width:100%;" type="time" value="16:00" />
+                  </div>
+                  <div class="field">
+                    <label>End Time</label>
+                    <input id="ev-end" class="t-input" style="width:100%;" type="time" value="17:30" />
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Location</label>
+                  <input id="ev-loc" class="t-input" style="width:100%;" type="text" placeholder="e.g., Wash Park, Eldora" />
+                </div>
+                <div style="display:flex;justify-content:flex-end;gap:12px;margin-top:22px;">
+                  <button type="button" id="btn-cancel-add" class="btn-sm">Cancel</button>
+                  <button type="submit" class="btn-accent">Save Event</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <div id="modal-weather" class="modal-bg">
+            <div class="wx-modal-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <div>
+                  <h3 style="font-size:28px;font-weight:800;letter-spacing:-0.02em;">Weather &amp; Trip Forecasts</h3>
+                  <div id="wx-subtitle" style="font-size:16px;color:var(--text-2);margin-top:2px;">Live conditions via Open-Meteo</div>
+                </div>
+                <button type="button" id="btn-close-weather" style="width:48px;height:48px;border-radius:14px;background:var(--bg-sub);border:1.5px solid var(--border);font-size:24px;color:var(--text-2);">✕</button>
+              </div>
+              <div id="wx-tabs" class="wx-tabs">
+                <button type="button" class="wx-tab active" data-wx-tab="denver">Denver, CO (Home)</button>
+                <button type="button" class="wx-tab" data-wx-tab="eldora">Nederland / Eldora</button>
+                <button type="button" class="wx-tab" data-wx-tab="turks">Turks &amp; Caicos</button>
+              </div>
+              <div id="wx-body" class="scroll-y" style="display:flex;flex-direction:column;gap:18px;padding-right:4px;"></div>
+            </div>
+          </div>
+
+          <div id="modal-event-detail" class="modal-bg">
+            <div class="modal-card" style="width:660px;">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px;">
+                <div style="display:flex;align-items:center;gap:12px;">
+                  <span id="ed-color-dot" style="width:20px;height:20px;border-radius:6px;flex-shrink:0;"></span>
+                  <h3 id="ed-title" style="font-size:28px;font-weight:800;line-height:1.15;">Event Title</h3>
+                </div>
+                <button type="button" id="btn-close-detail" style="width:46px;height:46px;border-radius:12px;background:var(--bg-sub);border:1.5px solid var(--border);font-size:22px;color:var(--text-2);flex-shrink:0;">✕</button>
+              </div>
+              <div id="ed-body" style="display:flex;flex-direction:column;gap:14px;"></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:26px;padding-top:18px;border-top:1.5px solid var(--border);">
+                <button type="button" id="btn-delete-event" class="btn-sm" style="color:var(--danger);border-color:rgba(239,68,68,0.45);background:rgba(239,68,68,0.12);">Delete Event</button>
+                <button type="button" id
