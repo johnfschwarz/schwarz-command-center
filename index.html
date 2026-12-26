@@ -563,9 +563,7 @@
       position: relative;
       height: 100%;
       border-left: 1px solid var(--border-subtle);
-    }
-    .day-col.has-bday .ev-block {
-      margin-left: 20px;
+      overflow: hidden;
     }
     .hr-slot {
       height: 6.25%;
@@ -1686,16 +1684,19 @@
           return placed;
         }
 
-        function renderEventBlocks(colEvs, startH, span, forcedPerson) {
+        function renderEventBlocks(colEvs, startH, span, forcedPerson, hasBdaySidebar) {
           const endH = startH + span;
+          const leftOffsetPx = hasBdaySidebar ? 24 : 2;
+          const rightReservePx = hasBdaySidebar ? 26 : 4;
           return layoutOverlaps(colEvs).map(({ ev: e, lane, totalLanes }) => {
             const top = ((Math.max(startH, e.start) - startH) / span) * 100;
             const ht = Math.max(4.5, ((Math.min(endH, e.end) - Math.max(startH, e.start)) / span) * 100);
             const peopleList = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
             const displayPerson = forcedPerson || (state.person !== 'All' && peopleList.includes(state.person) ? state.person : (peopleList.length > 1 ? 'Family' : e.person));
             const p = PEOPLE[displayPerson] || PEOPLE.Family;
-            const wPct = 100 / totalLanes;
-            return `<div class="ev-block${isPastEvent(e) ? ' past' : ''}" data-ev-id="${e.id}" style="top:${top}%;height:calc(${ht}% - 2px);left:calc(${lane * wPct}% + 2px);width:calc(${wPct}% - 4px);right:auto;background:${p.bg};border-left-color:${p.hex};color:${isDark ? p.dark : p.light};">
+            const leftExpr = `calc(${leftOffsetPx}px + ${lane} * ((100% - ${rightReservePx}px) / ${totalLanes}))`;
+            const widthExpr = `calc(((100% - ${rightReservePx}px) / ${totalLanes}) - 2px)`;
+            return `<div class="ev-block${isPastEvent(e) ? ' past' : ''}" data-ev-id="${e.id}" style="top:${top}%;height:calc(${ht}% - 2px);left:${leftExpr};width:${widthExpr};right:auto;background:${p.bg};border-left-color:${p.hex};color:${isDark ? p.dark : p.light};">
               <div class="ev-title">${e.title}</div>
               ${ht >= 7 && e.loc ? `<div class="ev-sub">${e.loc}</div>` : ''}
             </div>`;
@@ -1775,11 +1776,12 @@
               return state.person === 'All' ? list.includes(name) : (list.includes(name) || list.includes('Family'));
             });
             const dayBdays = idx === 0 ? evs.filter(e => e.date === state.anchorISO && isBirthdayEvent(e)) : [];
-            const bdayRibbon = dayBdays.length
+            const hasBdaySidebar = dayBdays.length > 0;
+            const bdayRibbon = hasBdaySidebar
               ? `<div class="bday-ribbon" data-bday-date="${state.anchorISO}" title="${dayBdays.map(b => b.title).join(', ')}"><span class="bday-ribbon-text">${dayBdays.map(formatBirthdayName).join(' • ')}</span></div>`
               : '';
-            const blocks = renderEventBlocks(colEvs, startH, span, name);
-            return `<div class="day-col${dayBdays.length ? ' has-bday' : ''}">${bdayRibbon}${slots}${blocks}${showNowLine ? `<div class="now-line" style="top:${nowPct}%;"></div>` : ''}</div>`;
+            const blocks = renderEventBlocks(colEvs, startH, span, name, hasBdaySidebar);
+            return `<div class="day-col${hasBdaySidebar ? ' has-bday' : ''}">${bdayRibbon}${slots}${blocks}${showNowLine ? `<div class="now-line" style="top:${nowPct}%;"></div>` : ''}</div>`;
           }).join('');
 
           host.innerHTML = `<div class="cal-head-row" style="grid-template-columns:${gridCols};"><div style="font-size:11px;font-weight:800;color:var(--text-3);display:flex;align-items:flex-end;justify-content:flex-end;padding:0 8px 8px;">MST</div>${headCells}</div>
@@ -1813,12 +1815,13 @@
         const slots = Array.from({ length: span }, () => `<div class="hr-slot"></div>`).join('');
         const cols = days.map(d => {
           const bdayEvs = evs.filter(e => e.date === d.iso && isBirthdayEvent(e));
-          const bdayRibbon = bdayEvs.length
+          const hasBdaySidebar = bdayEvs.length > 0;
+          const bdayRibbon = hasBdaySidebar
             ? `<div class="bday-ribbon" data-bday-date="${d.iso}" title="${bdayEvs.map(b => b.title).join(', ')}"><span class="bday-ribbon-text">${bdayEvs.map(formatBirthdayName).join(' • ')}</span></div>`
             : '';
           const colEvs = evs.filter(e => e.date === d.iso && !e.allDay && !isBirthdayEvent(e));
-          const blocks = renderEventBlocks(colEvs, startH, span);
-          return `<div class="day-col${bdayEvs.length ? ' has-bday' : ''}">${bdayRibbon}${slots}${blocks}${(d.iso === TODAY_ISO && showNowLine) ? `<div class="now-line" style="top:${nowPct}%;"></div>` : ''}</div>`;
+          const blocks = renderEventBlocks(colEvs, startH, span, undefined, hasBdaySidebar);
+          return `<div class="day-col${hasBdaySidebar ? ' has-bday' : ''}">${bdayRibbon}${slots}${blocks}${(d.iso === TODAY_ISO && showNowLine) ? `<div class="now-line" style="top:${nowPct}%;"></div>` : ''}</div>`;
         }).join('');
 
         host.innerHTML = `<div class="cal-head-row"><div style="font-size:11px;font-weight:800;color:var(--text-3);display:flex;align-items:flex-end;justify-content:flex-end;padding:0 8px 8px;">MST</div>${headCells}</div>
