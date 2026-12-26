@@ -1382,10 +1382,11 @@
       }
       function formatBirthdayName(e) {
         const raw = String(e.title || '')
+          .replace(/🎂/g, '')
           .replace(/\s*['’]s\s*(birthday|bday|b-day).*/i, '')
           .replace(/\s*(birthday|bday|b-day).*/i, '')
           .trim();
-        return raw ? `${raw} Birthday` : String(e.title || '');
+        return raw ? `${raw} Birthday` : String(e.title || '').replace(/🎂/g, '').trim();
       }
 
       function updateCountdowns() {
@@ -2154,7 +2155,7 @@
         const dateLabel = `${DOW[dt.getDay()]}, ${MONTHS[dt.getMonth()]} ${dt.getDate()}, ${dt.getFullYear()}`;
 
         document.getElementById('ed-color-dot').style.background = '#ec4899';
-        document.getElementById('ed-title').textContent = `🎂 Birthdays — ${MSHORT[dt.getMonth()]} ${dt.getDate()}`;
+        document.getElementById('ed-title').textContent = `Birthdays — ${MSHORT[dt.getMonth()]} ${dt.getDate()}`;
         document.getElementById('btn-delete-event').classList.add('hidden');
 
         const rowsHtml = bdays.map(ev => {
@@ -2164,7 +2165,7 @@
           return `
             <div style="padding:16px 18px;border-radius:16px;background:var(--bg-sub);border:1.5px solid var(--border);display:flex;flex-direction:column;gap:8px;">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
-                <span style="font-size:22px;font-weight:800;color:var(--text);">🎂 ${cleanName}</span>
+                <span style="font-size:22px;font-weight:800;color:var(--text);">${cleanName}</span>
                 <div style="display:flex;flex-wrap:wrap;gap:6px;">${badges}</div>
               </div>
               <div style="font-size:17px;color:var(--text-2);">${ev.title}${ev.loc ? ` • 📍 ${ev.loc}` : ''}</div>
@@ -2203,7 +2204,7 @@
         const badgesHtml = peopleList.map(name => `<span class="badge" style="background:${(PEOPLE[name] || PEOPLE.Family).hex};color:#fff;font-size:16px;padding:6px 14px;">${name}</span>`).join('');
 
         document.getElementById('ed-color-dot').style.background = isBirthdayEvent(ev) ? '#ec4899' : p.hex;
-        document.getElementById('ed-title').textContent = isBirthdayEvent(ev) ? `🎂 ${ev.title}` : ev.title;
+        document.getElementById('ed-title').textContent = ev.title;
         document.getElementById('ed-body').innerHTML = `
           <div style="display:flex;align-items:center;gap:14px;font-size:20px;color:var(--text);">
             <span style="font-size:24px;">🕒</span>
