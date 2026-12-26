@@ -2292,3 +2292,253 @@
         const den = WX_DATA.denver;
         const eldTab = document.querySelector('[data-wx-tab="eldora"]');
         const eldVisible = eldTab && !eldTab.classList.contains('hidden');
+        const eld = WX_DATA.eldora;
+        if (den && eldVisible && eld) pill.textContent = `${den.icon} ${den.temp} ${den.cond} • Eldora ${eld.temp} ${eld.icon}`;
+        else if (den) pill.textContent = `${den.icon} ${den.temp} ${den.cond}`;
+      }
+
+      async function fetchLiveWeather(key) {
+        const cfg = WX_LOCS[key];
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${cfg.lat}&longitude=${cfg.lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=${encodeURIComponent(cfg.tz)}&forecast_days=7`;
+        try {
+          const res = await fetch(url, { cache: 'no-store' });
+          const j = await res.json();
+          const cur = j.current;
+          const [icon, cond] = wmoInfo(cur.weather_code);
+          const nowStr = cur.time.slice(0, 13);
+          let hrIdx = j.hourly.time.findIndex(t => t.slice(0, 13) >= nowStr);
+          if (hrIdx < 0) hrIdx = 0;
+          const hourly = j.hourly.time.slice(hrIdx, hrIdx + 8).map((t, i) => {
+            const hh = Number(t.slice(11, 13));
+            const label = hh === 0 ? '12 AM' : hh === 12 ? '12 PM' : hh > 12 ? `${hh-12} PM` : `${hh} AM`;
+            const [hi] = wmoInfo(j.hourly.weather_code[hrIdx + i]);
+            return [label, hi, `${Math.round(j.hourly.temperature_2m[hrIdx + i])}°`];
+          });
+          const daily = j.daily.time.map((iso, i) => {
+            const dt = parseISO(iso);
+            const label = i === 0 ? 'Today' : `${DOW_SHORT[dt.getDay()]}, ${MSHORT[dt.getMonth()]} ${dt.getDate()}`;
+            const [di, dc] = wmoInfo(j.daily.weather_code[i]);
+            const pop = j.daily.precipitation_probability_max ? (j.daily.precipitation_probability_max[i] ?? 0) : 0;
+            const hl = `${Math.round(j.daily.temperature_2m_max[i])}° / ${Math.round(j.daily.temperature_2m_min[i])}°`;
+            return [label, di, dc, `${pop}%`, hl];
+          });
+          WX_DATA[key] = {
+            title: cfg.title, sub: cfg.sub, temp: `${Math.round(cur.temperature_2m)}°F`, cond, icon, bg: cfg.bg, border: cfg.border,
+            metrics: [['Wind', `${Math.round(cur.wind_speed_10m)} mph`], ['Humidity', `${Math.round(cur.relative_humidity_2m)}%`], ['Feels Like', `${Math.round(cur.apparent_temperature)}°F`], ['High / Low', daily[0] ? daily[0][4] : '--']],
+            hourly, dailyLabel: cfg.dailyLabel, daily
+          };
+          updateWeatherPill();
+          if (document.getElementById('modal-weather').classList.contains('open') && activeWxTab === key) renderWeatherModal(key);
+        } catch (err) {
+          if (key === 'denver' && !WX_DATA.denver) document.getElementById('live-wx-pill').textContent = 'Weather offline';
+        }
+      }
+
+      async function refreshAllWeather() {
+        const keys = ['denver'];
+        ['eldora', 'turks'].forEach(k => {
+          const tabEl = document.querySelector(`[data-wx-tab="${k}"]`);
+          if (tabEl && !tabEl.classList.contains('hidden')) keys.push(k);
+        });
+        await Promise.all(keys.map(fetchLiveWeather));
+      }
+
+      let activeWxTab = 'denver';
+      function renderWeatherModal(tab) {
+        if (tab) activeWxTab = tab;
+        const d = WX_DATA[activeWxTab];
+        document.querySelectorAll('[data-wx-tab]').forEach(b => b.classList.toggle('active', b.getAttribute('data-wx-tab') === activeWxTab));
+        if (!d) {
+          document.getElementById('wx-body').innerHTML = `<div style="padding:60px;text-align:center;font-size:22px;color:var(--text-2);">Loading live forecast…</div>`;
+          return;
+        }
+        document.getElementById('wx-body').innerHTML = `
+          <div class="wx-hero" style="background:${d.bg};border-color:${d.border};">
+            <div>
+              <div style="font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-2);">${d.sub}</div>
+              <div style="font-size:68px;font-weight:900;line-height:1.05;margin-top:6px;">${d.temp}</div>
+              <div style="font-size:24px;font-weight:800;margin-top:4px;">${d.cond}</div>
+            </div>
+            <div style="font-size:96px;line-height:1;">${d.icon}</div>
+          </div>
+          <div class="wx-metrics">${d.metrics.map(([l,v]) => `<div class="wx-metric"><div class="wx-metric-label">${l}</div><div class="wx-metric-val">${v}</div></div>`).join('')}</div>
+          <div>
+            <div style="font-size:14px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-3);margin-bottom:10px;">Hourly Strip</div>
+            <div class="wx-hourly">${d.hourly.map(([t,ic,tmp]) => `<div class="wx-hr-cell"><span style="font-size:14px;font-weight:700;color:var(--text-2);">${t}</span><span style="font-size:26px;">${ic}</span><span style="font-size:18px;font-weight:800;">${tmp}</span></div>`).join('')}</div>
+          </div>
+          <div>
+            <div style="font-size:14px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-3);margin-bottom:10px;">${d.dailyLabel}</div>
+            <div class="wx-daily-list">${d.daily.map(([day,ic,cond,pop,hl]) => `<div class="wx-day-row"><span>${day}</span><span style="font-size:26px;text-align:center;">${ic}</span><span style="color:var(--text-2);font-weight:600;">${cond}</span><span style="color:#38bdf8;font-size:16px;text-align:right;">💧 ${pop}</span><span style="text-align:right;font-weight:800;">${hl}</span></div>`).join('')}</div>
+          </div>`;
+      }
+
+      document.getElementById('btn-weather-pill').addEventListener('click', () => { renderWeatherModal('denver'); document.getElementById('modal-weather').classList.add('open'); });
+      document.getElementById('btn-close-weather').addEventListener('click', () => document.getElementById('modal-weather').classList.remove('open'));
+      document.getElementById('modal-weather').addEventListener('click', (e) => { if (e.target.id === 'modal-weather') document.getElementById('modal-weather').classList.remove('open'); });
+      document.getElementById('wx-tabs').addEventListener('click', (e) => { const t = e.target.closest('[data-wx-tab]'); if (t) renderWeatherModal(t.getAttribute('data-wx-tab')); });
+
+      let activeEventId = null;
+      function isPhysicalAddress(rawLoc) {
+        if (!rawLoc || !rawLoc.trim()) return false;
+        const loc = rawLoc.trim();
+        if (/^(https?:\/\/|www\.)/i.test(loc)) return false;
+        if (/(microsoft teams|ms teams|\bteams\b|\bzoom\b|google meet|\bwebex\b|\bskype\b|\bvirtual\b|\bonline\b|\bphone\b|\bcall\b|\btbd\b)/i.test(loc)) return false;
+        const hasStreetAddr = /\d+\s+[a-z0-9.\s]+(st|street|ave|avenue|blvd|boulevard|rd|road|dr|drive|ln|lane|ct|court|way|pkwy|parkway|cir|circle|pl|place|hwy|highway)\b/i.test(loc);
+        const hasCityState = /,\s*[A-Z]{2}(\s+\d{5})?\b/.test(loc);
+        return hasStreetAddr || hasCityState;
+      }
+
+      function openEventDetail(id) {
+        const ev = state.events.find(x => String(x.id) === String(id));
+        if (!ev) return;
+        activeEventId = ev.id;
+        const peopleList = Array.isArray(ev.people) && ev.people.length ? ev.people : [ev.person];
+        const primaryPerson = (state.person !== 'All' && peopleList.includes(state.person)) ? state.person : (peopleList.length > 1 ? 'Family' : ev.person);
+        const p = PEOPLE[primaryPerson] || PEOPLE.Family;
+        const dt = parseISO(ev.date);
+        const startDateStr = `${DOW[dt.getDay()]}, ${MONTHS[dt.getMonth()]} ${dt.getDate()}, ${dt.getFullYear()}`;
+        let dateLabel = startDateStr;
+        const endISO = ev.endDate || ev.date;
+        if (endISO && endISO > ev.date) {
+          const edt = parseISO(endISO);
+          const sameYear = dt.getFullYear() === edt.getFullYear();
+          const startShort = sameYear ? `${DOW[dt.getDay()]}, ${MONTHS[dt.getMonth()]} ${dt.getDate()}` : startDateStr;
+          const endStr = `${DOW[edt.getDay()]}, ${MONTHS[edt.getMonth()]} ${edt.getDate()}, ${edt.getFullYear()}`;
+          dateLabel = `${startShort} – ${endStr}`;
+        }
+        const timeLabel = ev.allDay ? (endISO > ev.date ? 'Multi-day all-day event' : 'All-day event') : `${fmtTimeDec(ev.start)} – ${fmtTimeDec(ev.end)}`;
+        const showQr = isPhysicalAddress(ev.loc);
+        const mapsUrl = showQr ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(ev.loc.trim())}` : '';
+        const qrUrl = showQr ? `https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=6&data=${encodeURIComponent(mapsUrl)}` : '';
+        const badgesHtml = peopleList.map(name => `<span class="badge" style="background:${(PEOPLE[name] || PEOPLE.Family).hex};color:#fff;font-size:16px;padding:6px 14px;">${name}</span>`).join('');
+
+        document.getElementById('ed-color-dot').style.background = isBirthdayEvent(ev) ? '#ec4899' : p.hex;
+        document.getElementById('ed-title').textContent = isBirthdayEvent(ev) ? `🎂 ${ev.title}` : ev.title;
+        document.getElementById('ed-body').innerHTML = `
+          <div style="display:flex;align-items:center;gap:14px;font-size:20px;color:var(--text);">
+            <span style="font-size:24px;">🕒</span>
+            <div>
+              <div style="font-weight:700;">${dateLabel}</div>
+              <div style="font-size:18px;color:var(--text-2);margin-top:2px;">${timeLabel}</div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:14px;font-size:20px;color:var(--text);">
+            <span style="font-size:24px;">📍</span>
+            <span style="font-weight:600;">${ev.loc || 'No location specified'}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:14px;font-size:20px;color:var(--text);">
+            <span style="font-size:24px;">👤</span>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">${badgesHtml}</div>
+          </div>
+          ${showQr ? `
+          <div style="margin-top:8px;padding:16px;border-radius:18px;background:var(--bg-sub);border:1.5px solid var(--border);display:flex;align-items:center;gap:18px;">
+            <img src="${qrUrl}" alt="Scan for directions" style="width:124px;height:124px;border-radius:12px;background:#fff;padding:4px;flex-shrink:0;" onerror="this.style.display='none'" />
+            <div style="display:flex;flex-direction:column;gap:8px;min-width:0;">
+              <div style="font-size:18px;font-weight:800;">Scan to Navigate</div>
+              <div style="font-size:15px;color:var(--text-2);line-height:1.35;">Point your phone camera at the QR code to pull up live Google Maps directions on your way out the door.</div>
+              <a href="${mapsUrl}" target="_blank" rel="noopener" class="btn-sm" style="align-self:flex-start;text-decoration:none;font-size:15px;padding:7px 14px;">Open in Maps ↗</a>
+            </div>
+          </div>` : ''}`;
+        document.getElementById('modal-event-detail').classList.add('open');
+      }
+
+      function closeEventDetail() {
+        document.getElementById('modal-event-detail').classList.remove('open');
+        activeEventId = null;
+      }
+
+      document.getElementById('btn-close-detail').addEventListener('click', closeEventDetail);
+      document.getElementById('btn-done-detail').addEventListener('click', closeEventDetail);
+      document.getElementById('modal-event-detail').addEventListener('click', (e) => { if (e.target.id === 'modal-event-detail') closeEventDetail(); });
+      document.getElementById('btn-delete-event').addEventListener('click', () => {
+        if (activeEventId == null) return;
+        const ev = state.events.find(x => x.id === activeEventId);
+        state.events = state.events.filter(x => x.id !== activeEventId);
+        save();
+        closeEventDetail();
+        renderCalendar();
+        if (ev) toast(`Deleted "${ev.title}"`);
+      });
+
+      function renderExpandedChores() {
+        const kids = ['Kaylee', 'Olivia', 'Henry'];
+        const doneTotal = state.chores.filter(c => c.done).length;
+        document.getElementById('exp-chore-sub').textContent = `${doneTotal}/${state.chores.length} completed today • Tap any item to toggle`;
+        document.getElementById('exp-chores-body').innerHTML = kids.map(kid => {
+          const items = state.chores.filter(c => c.kid === kid);
+          const done = items.filter(c => c.done).length;
+          const pct = items.length ? Math.round((done / items.length) * 100) : 0;
+          return `<div class="exp-kid-col">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <span class="badge" style="background:${PEOPLE[kid].hex};color:#fff;font-size:18px;padding:6px 14px;">${kid}</span>
+              <span style="font-size:17px;font-weight:800;color:var(--ok);">${done}/${items.length}</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" style="width:${pct}%;"></div></div>
+            <div class="check-list scroll-y">
+              ${items.length ? items.map(c => `<button type="button" class="check-row ${c.done ? 'done' : ''}" data-chore="${c.id}" style="padding:14px 12px;">
+                <span class="cbox">${c.done ? '✓' : ''}</span>
+                <span class="clabel" style="font-size:18px;">${c.task}</span>
+              </button>`).join('') : `<div style="padding:18px;text-align:center;color:var(--text-3);font-size:17px;">No chores</div>`}
+            </div>
+          </div>`;
+        }).join('');
+      }
+
+      function renderExpandedGroceries() {
+        const items = state.groceries;
+        document.getElementById('exp-groc-sub').textContent = `${items.length} ${items.length === 1 ? 'item' : 'items'} • Batch delete saves automatically on close`;
+        document.getElementById('exp-groc-list').innerHTML = items.length
+          ? items.map(g => `<div class="check-row" style="padding:14px 18px;cursor:default;">
+              <span style="width:9px;height:9px;border-radius:50%;background:var(--accent);flex-shrink:0;"></span>
+              <span class="clabel" style="font-size:22px;">${g.item}</span>
+              <button type="button" class="del-groc-btn" data-del-groc="${g.id}">Delete</button>
+            </div>`).join('')
+          : `<div style="padding:40px;text-align:center;font-size:22px;color:var(--text-3);">No items listed</div>`;
+      }
+
+      document.getElementById('btn-expand-chores').addEventListener('click', () => { renderExpandedChores(); document.getElementById('modal-chores-exp').classList.add('open'); });
+      document.getElementById('btn-close-chores-exp').addEventListener('click', () => document.getElementById('modal-chores-exp').classList.remove('open'));
+      document.getElementById('modal-chores-exp').addEventListener('click', (e) => { if (e.target.id === 'modal-chores-exp') document.getElementById('modal-chores-exp').classList.remove('open'); });
+      document.getElementById('exp-chore-input').addEventListener('input', () => updateAddButtonState('exp-chore-input', 'exp-chore-add-btn'));
+      document.getElementById('exp-chore-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('exp-chore-input');
+        const task = inp.value.trim();
+        const kid = document.getElementById('exp-chore-kid').value;
+        if (!task) return;
+        state.chores.push({ id: Date.now(), kid, task, done: false });
+        inp.value = '';
+        updateAddButtonState('exp-chore-input', 'exp-chore-add-btn');
+        save(); renderChores(); renderFilters(); renderExpandedChores(); toast('Added chore');
+        postToSheet({ action: 'addChore', kid, task });
+      });
+
+      document.getElementById('btn-expand-groc').addEventListener('click', () => { renderExpandedGroceries(); document.getElementById('modal-groc-exp').classList.add('open'); });
+      document.getElementById('btn-close-groc-exp').addEventListener('click', () => {
+        document.getElementById('modal-groc-exp').classList.remove('open');
+        flushDeleteQueue();
+      });
+      document.getElementById('exp-groc-input').addEventListener('input', () => updateAddButtonState('exp-groc-input', 'exp-groc-add-btn'));
+      document.getElementById('exp-groc-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('exp-groc-input');
+        const val = inp.value.trim();
+        if (!val) return;
+        state.groceries.unshift({ id: Date.now(), item: val, cat: 'Grocery', done: false });
+        inp.value = '';
+        updateAddButtonState('exp-groc-input', 'exp-groc-add-btn');
+        save(); renderGroceries(); renderExpandedGroceries(); toast('Added grocery item');
+        postToSheet({ action: 'addGrocery', item: val, cat: 'Grocery' });
+      });
+
+      updateClock(); updateCountdowns(); setInterval(updateClock, 15000);
+      renderFilters(); renderCalendar(); renderChores(); renderGroceries();
+      scaleFrame();
+      syncFromSheet(true);
+      setInterval(() => syncFromSheet(true), 180000);
+      refreshAllWeather();
+      setInterval(refreshAllWeather, 1800000);
+    })();
+  </script>
+</body>
+</html>
