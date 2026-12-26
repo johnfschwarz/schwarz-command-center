@@ -1366,4 +1366,929 @@
               <div id="ed-body" style="display:flex;flex-direction:column;gap:14px;"></div>
               <div style="display:flex;justify-content:space-between;align-items:center;margin-top:26px;padding-top:18px;border-top:1.5px solid var(--border);">
                 <button type="button" id="btn-delete-event" class="btn-sm" style="color:var(--danger);border-color:rgba(239,68,68,0.45);background:rgba(239,68,68,0.12);">Delete Event</button>
-                <button type="button" id
+                <button type="button" id="btn-done-detail" class="btn-accent">Close</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="modal-chores-exp" class="modal-bg">
+            <div class="exp-modal-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex:0 0 auto;">
+                <div>
+                  <h3 style="font-size:28px;font-weight:800;letter-spacing:-0.02em;">Daily Chores — Expanded View</h3>
+                  <div id="exp-chore-sub" style="font-size:16px;color:var(--text-2);margin-top:2px;">Tap any chore to mark it done</div>
+                </div>
+                <button type="button" id="btn-close-chores-exp" style="width:48px;height:48px;border-radius:14px;background:var(--bg-sub);border:1.5px solid var(--border);font-size:24px;color:var(--text-2);">✕</button>
+              </div>
+              <form id="exp-chore-form" class="add-form">
+                <input id="exp-chore-input" class="t-input" type="text" placeholder="Add a new chore..." />
+                <select id="exp-chore-kid" class="s-input">
+                  <option value="Kaylee">Kaylee</option>
+                  <option value="Olivia">Olivia</option>
+                  <option value="Henry">Henry</option>
+                </select>
+                <button type="submit" id="exp-chore-add-btn" class="btn-accent" disabled>+ Add Chore</button>
+              </form>
+              <div id="exp-chores-body" class="exp-chores-grid"></div>
+            </div>
+          </div>
+
+          <div id="modal-groc-exp" class="modal-bg">
+            <div class="exp-modal-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex:0 0 auto;">
+                <div>
+                  <h3 style="font-size:28px;font-weight:800;letter-spacing:-0.02em;">Shopping List</h3>
+                  <div id="exp-groc-sub" style="font-size:16px;color:var(--text-2);margin-top:2px;">Batch delete saves automatically on close</div>
+                </div>
+                <button type="button" id="btn-close-groc-exp" style="width:48px;height:48px;border-radius:14px;background:var(--bg-sub);border:1.5px solid var(--border);font-size:24px;color:var(--text-2);">✕</button>
+              </div>
+              <form id="exp-groc-form" class="add-form">
+                <input id="exp-groc-input" class="t-input" type="text" placeholder="Add item..." />
+                <button type="submit" id="exp-groc-add-btn" class="btn-accent" disabled>Add</button>
+              </form>
+              <div id="exp-groc-list" class="check-list scroll-y" style="gap:10px;padding-right:4px;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const memStore = {};
+      const Store = {
+        get(k) { try { return window.localStorage.getItem(k); } catch (e) { return memStore[k] || null; } },
+        set(k, v) { try { window.localStorage.setItem(k, v); } catch (e) { memStore[k] = v; } }
+      };
+
+      const stage = document.getElementById('stage');
+      const bezel = document.getElementById('bezel');
+      let frameless = true;
+
+      const isStandalone = window.matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || window.navigator.standalone;
+      const isKiosk = isStandalone || window.innerHeight > window.innerWidth || /Fully|FreeKiosk|wv/i.test(navigator.userAgent);
+      if (isKiosk) {
+        const bar = document.querySelector('.studio-bar');
+        if (bar) bar.style.display = 'none';
+      }
+
+      function scaleFrame() {
+        const availW = stage.clientWidth;
+        const availH = stage.clientHeight;
+        const totalW = frameless ? 1080 : 1080 + 56 + 4;
+        const totalH = frameless ? 1920 : 1920 + 56 + 4;
+        const scale = Math.min((availW - 24) / totalW, (availH - 24) / totalH);
+        bezel.style.transform = `scale(${Math.max(0.1, scale)})`;
+      }
+
+      if (window.ResizeObserver) {
+        new ResizeObserver(scaleFrame).observe(stage);
+      }
+      window.addEventListener('resize', scaleFrame);
+      window.addEventListener('orientationchange', scaleFrame);
+
+      const STATE_KEY = 'schwarz_apolo_27_v3';
+      const TZ = 'America/Denver';
+      const API_URL = 'https://script.google.com/macros/s/AKfycbyZJn_7mdIMTHWKXbi0b2Z5F5JIix-ryE_mjbCGZdC3zbfHywPAn2ErtLAT-ECVAoXR/exec';
+      const API_KEY = 'schwarzWall2026xK9mP2';
+      const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+      const MSHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      const DOW = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+      const DOW_SHORT = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+      function getDenverParts(dt = new Date()) {
+        const fmt = new Intl.DateTimeFormat('en-US', {
+          timeZone: TZ,
+          year: 'numeric', month: '2-digit', day: '2-digit',
+          hour: '2-digit', minute: '2-digit', hour12: false,
+          weekday: 'short'
+        });
+        const map = {};
+        fmt.formatToParts(dt).forEach(p => { map[p.type] = p.value; });
+        const hr = Number(map.hour) === 24 ? 0 : Number(map.hour);
+        const min = Number(map.minute);
+        const iso = `${map.year}-${map.month}-${map.day}`;
+        return {
+          iso,
+          year: Number(map.year),
+          month: Number(map.month),
+          day: Number(map.day),
+          hour: hr,
+          minute: min,
+          weekday: map.weekday,
+          decHour: hr + min / 60
+        };
+      }
+
+      let TODAY_ISO = getDenverParts().iso;
+
+      const PEOPLE = {
+        John:   { hex: '#3b82f6', bg: 'rgba(59,130,246,0.22)', dark: '#93c5fd', light: '#1d4ed8' },
+        Sam:    { hex: '#f59e0b', bg: 'rgba(245,158,11,0.22)', dark: '#fcd34d', light: '#b45309' },
+        Kaylee: { hex: '#a855f7', bg: 'rgba(168,85,247,0.22)', dark: '#d8b4fe', light: '#7e22ce' },
+        Olivia: { hex: '#f43f5e', bg: 'rgba(244,63,94,0.22)',  dark: '#fda4af', light: '#be123c' },
+        Henry:  { hex: '#14b8a6', bg: 'rgba(20,184,166,0.22)', dark: '#5eead4', light: '#0f766e' },
+        Family: { hex: '#64748b', bg: 'rgba(100,116,139,0.24)', dark: '#cbd5e1', light: '#334155' }
+      };
+
+      function parseISO(s) { const [y,m,d] = s.split('-').map(Number); return new Date(y, m - 1, d); }
+      function toISO(dt) { return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`; }
+      function startOfWeek(dt) { const d = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate()); d.setDate(d.getDate() - d.getDay()); return d; }
+      function fmtMMSS(s) { const c = Math.max(0, s); return `${Math.floor(c/60)}:${String(c%60).padStart(2,'0')}`; }
+      function fmtHour(h) { return h === 12 ? '12 PM' : h > 12 ? (h-12)+' PM' : h+' AM'; }
+      function fmtTimeDec(dec) {
+        const hrs = Math.floor(dec);
+        const mins = Math.round((dec - hrs) * 60);
+        const ampm = hrs >= 12 ? 'PM' : 'AM';
+        return `${hrs % 12 || 12}:${String(mins).padStart(2, '0')} ${ampm}`;
+      }
+      function isBirthdayEvent(e) {
+        return /\b(birthday|bday|b-day)\b/i.test(String(e.title || ''));
+      }
+      function formatBirthdayLabel(e) {
+        const raw = String(e.title || '')
+          .replace(/\s*['’]s\s*(birthday|bday|b-day).*/i, '')
+          .replace(/\s*(birthday|bday|b-day).*/i, '')
+          .trim();
+        return raw ? `🎂 ${raw} Birthday` : `🎂 ${e.title}`;
+      }
+
+      function updateCountdowns() {
+        const today = parseISO(TODAY_ISO);
+        const trips = [
+          { id: 'cd-eldora', lbl: 'cd-eldora-lbl', tile: 'tile-eldora', wxKey: 'eldora', iso: '2026-12-26', endIso: '2026-12-30' },
+          { id: 'cd-turks',  lbl: 'cd-turks-lbl',  tile: 'tile-turks',  wxKey: 'turks',  iso: '2027-01-23', endIso: '2027-01-30' }
+        ];
+        trips.forEach(t => {
+          const valEl = document.getElementById(t.id);
+          const lblEl = document.getElementById(t.lbl);
+          const tileEl = document.getElementById(t.tile);
+          const tabEl = document.querySelector(`[data-wx-tab="${t.wxKey}"]`);
+          const diff = Math.round((parseISO(t.iso) - today) / 86400000);
+          const endDiff = Math.round((parseISO(t.endIso) - today) / 86400000);
+          const isPast = endDiff < 0;
+          const isSoonOrNow = !isPast && diff <= 7;
+
+          if (tileEl) tileEl.classList.toggle('hidden', isPast);
+          if (tabEl) tabEl.classList.toggle('hidden', !isSoonOrNow);
+          if (isSoonOrNow && !WX_DATA[t.wxKey]) fetchLiveWeather(t.wxKey);
+
+          if (!valEl || !lblEl) return;
+          if (diff > 1) { valEl.textContent = String(diff); lblEl.textContent = 'Days'; }
+          else if (diff === 1) { valEl.textContent = '1'; lblEl.textContent = 'Day'; }
+          else if (endDiff >= 0) { valEl.textContent = 'NOW'; lblEl.textContent = 'Enjoy!'; }
+          else { valEl.textContent = 'Done'; lblEl.textContent = 'Past'; }
+        });
+      }
+
+      function defaultState() {
+        return {
+          view: 'hub',
+          calView: 'week',
+          anchorISO: TODAY_ISO,
+          person: 'All',
+          grocCat: 'All',
+          scene: 'Evening Cozy',
+          events: [
+            { id: 1, date: '2026-12-20', allDay: false, start: 10.0, end: 11.5, title: 'Kaylee Volleyball', person: 'Kaylee', loc: 'South Suburban' },
+            { id: 2, date: '2026-12-20', allDay: false, start: 14.25, end: 17.5, title: 'Broncos Game', person: 'John', loc: 'Living Room' },
+            { id: 3, date: '2026-12-20', allDay: false, start: 15.0, end: 16.5, title: 'Holiday Baking', person: 'Olivia', loc: 'Kitchen' },
+            { id: 4, date: '2026-12-21', allDay: true, title: 'Winter Break Starts', person: 'Family', loc: 'DPS' },
+            { id: 5, date: '2026-12-21', allDay: false, start: 9.0, end: 11.0, title: 'MillerKnoll Prep', person: 'Sam', loc: 'Home Studio' },
+            { id: 6, date: '2026-12-21', allDay: false, start: 15.5, end: 16.5, title: 'Piano Lesson', person: 'Olivia', loc: 'Wash Park' },
+            { id: 7, date: '2026-12-21', allDay: false, start: 16.5, end: 18.0, title: 'Soccer Scrimmage', person: 'Henry', loc: 'Bladium' },
+            { id: 8, date: '2026-12-22', allDay: false, start: 10.0, end: 12.0, title: 'Showroom Visit', person: 'Sam', loc: 'RiNo' },
+            { id: 9, date: '2026-12-22', allDay: false, start: 13.0, end: 14.5, title: 'Ski Gear Check', person: 'Henry', loc: 'Mudroom' },
+            { id: 10, date: '2026-12-23', allDay: true, title: 'Apolosign Delivery', person: 'Family', loc: 'Front Porch' },
+            { id: 11, date: '2026-12-23', allDay: false, start: 14.5, end: 16.5, title: 'Costco Cabin Run', person: 'John', loc: 'Sheridan' },
+            { id: 12, date: '2026-12-24', allDay: true, title: 'Christmas Eve', person: 'Family', loc: 'Denver' },
+            { id: 13, date: '2026-12-24', allDay: false, start: 17.5, end: 20.5, title: 'Christmas Eve Dinner', person: 'Sam', loc: 'Cherry Creek' },
+            { id: 14, date: '2026-12-25', allDay: true, title: 'Christmas Day', person: 'Family', loc: 'Home' },
+            { id: 15, date: '2026-12-25', allDay: false, start: 8.5, end: 11.5, title: 'Holiday Brunch', person: 'Olivia', loc: 'Kitchen' },
+            { id: 16, date: '2026-12-26', endDate: '2026-12-30', allDay: true, title: 'Eldora Ski Trip', person: 'Family', loc: 'Nederland, CO' },
+            { id: 17, date: '2026-12-26', allDay: false, start: 8.5, end: 12.0, title: 'Drive to Nederland', person: 'John', loc: 'Eldora' },
+            { id: 18, date: '2026-12-27', allDay: true, title: 'Eldora Ski Day 2', person: 'Family', loc: 'Eldora' },
+            { id: 19, date: '2026-12-28', allDay: true, title: 'Eldora Ski Day 3', person: 'Family', loc: 'Eldora' },
+            { id: 20, date: '2026-12-29', allDay: true, title: 'Eldora Ski Day 4', person: 'Family', loc: 'Eldora' },
+            { id: 21, date: '2026-12-30', allDay: true, title: 'Eldora Checkout', person: 'Family', loc: 'Nederland' },
+            { id: 22, date: '2026-12-14', allDay: false, start: 14.0, end: 17.0, title: 'Broncos Watch', person: 'John', loc: 'Home' },
+            { id: 23, date: '2026-12-09', allDay: false, start: 18.0, end: 20.0, title: 'Band Concert', person: 'Henry', loc: 'School' }
+          ],
+          chores: [
+            { id: 101, kid: 'Kaylee', task: 'Unload dishwasher', done: true },
+            { id: 102, kid: 'Kaylee', task: 'Pack ski gear bag', done: true },
+            { id: 103, kid: 'Kaylee', task: 'Clean bedroom floor', done: false },
+            { id: 104, kid: 'Olivia', task: 'Practice piano 20 min', done: true },
+            { id: 105, kid: 'Olivia', task: 'Wipe kitchen island', done: false },
+            { id: 106, kid: 'Olivia', task: 'Pack ski goggles', done: false },
+            { id: 107, kid: 'Henry', task: 'Feed Copper AM/PM', done: true },
+            { id: 108, kid: 'Henry', task: 'Pick up Lego bins', done: false },
+            { id: 109, kid: 'Henry', task: 'Match snow gloves', done: false }
+          ],
+          groceries: [
+            { id: 201, item: 'Honeycrisp apples', cat: 'Produce', done: false },
+            { id: 202, item: 'Avocados (bag)', cat: 'Produce', done: false },
+            { id: 203, item: 'Half & half', cat: 'Dairy & Cold', done: true },
+            { id: 204, item: 'Greek yogurt', cat: 'Dairy & Cold', done: false },
+            { id: 205, item: 'Sourdough loaf', cat: 'Pantry', done: false },
+            { id: 206, item: 'Kirkland coffee beans', cat: 'Costco', done: false }
+          ],
+          dimmers: [
+            { id: 'main', name: 'Main Floor', on: true, level: 70 },
+            { id: 'pendants', name: 'Kitchen Pendants', on: true, level: 55 },
+            { id: 'mudroom', name: 'Mudroom', on: false, level: 100 },
+            { id: 'porch', name: 'Front Porch', on: true, level: 100 },
+            { id: 'living', name: 'Living Room', on: true, level: 45 }
+          ],
+          mainTemp: 68,
+          upTemp: 66,
+          ervBoost: false,
+          playing: true,
+          volume: 46
+        };
+      }
+
+      let state = (function () {
+        const raw = Store.get(STATE_KEY);
+        const def = defaultState();
+        if (!raw) return def;
+        try { return Object.assign(def, JSON.parse(raw), { view: 'hub', person: 'All', anchorISO: TODAY_ISO }); } catch (e) { return def; }
+      })();
+
+      function save() { Store.set(STATE_KEY, JSON.stringify(state)); }
+
+      let deleteQueue = [];
+      let deleteFlushTimer = null;
+
+      function toast(msg) {
+        const el = document.getElementById('toast');
+        el.classList.remove('interactive');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(el._t);
+        el._t = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      function flushDeleteQueue() {
+        clearTimeout(deleteFlushTimer);
+        deleteFlushTimer = null;
+        if (!deleteQueue.length) return;
+        const batch = deleteQueue.slice();
+        deleteQueue = [];
+        const el = document.getElementById('toast');
+        el.classList.remove('show', 'interactive');
+        postToSheet({
+          action: 'deleteGroceries',
+          items: batch.map(entry => ({ item: entry.item.item, row: entry.item.row }))
+        });
+      }
+
+      function queueGroceryDelete(item, idx) {
+        deleteQueue.push({ item, idx });
+        const count = deleteQueue.length;
+        const el = document.getElementById('toast');
+        el.classList.add('interactive');
+        el.innerHTML = `<span>${count === 1 ? `Removed "${item.item}"` : `Removed ${count} items`}</span><button type="button" id="btn-undo-del" class="toast-undo-btn">Undo</button>`;
+        el.classList.add('show');
+        clearTimeout(el._t);
+        clearTimeout(deleteFlushTimer);
+        deleteFlushTimer = setTimeout(flushDeleteQueue, 4500);
+
+        const undoBtn = document.getElementById('btn-undo-del');
+        if (undoBtn) {
+          undoBtn.addEventListener('click', () => {
+            if (!deleteQueue.length) return;
+            clearTimeout(deleteFlushTimer);
+            deleteFlushTimer = null;
+            const restored = deleteQueue.slice().reverse();
+            deleteQueue = [];
+            restored.forEach(({ item: rItem, idx: rIdx }) => {
+              const at = Math.min(rIdx, state.groceries.length);
+              state.groceries.splice(at, 0, rItem);
+            });
+            save();
+            renderGroceries();
+            if (document.getElementById('modal-groc-exp').classList.contains('open')) renderExpandedGroceries();
+            el.classList.remove('show', 'interactive');
+            toast(restored.length === 1 ? `Restored "${restored[0].item.item}"` : `Restored ${restored.length} items`);
+          });
+        }
+      }
+
+      function filterQueuedGroceries(serverList) {
+        if (!deleteQueue.length) return serverList;
+        const pendingNames = new Set(deleteQueue.map(d => String(d.item.item).trim().toLowerCase()));
+        return serverList.filter(g => !pendingNames.has(String(g.item).trim().toLowerCase()));
+      }
+
+      function updateAddButtonState(inputId, btnId) {
+        const inp = document.getElementById(inputId);
+        const btn = document.getElementById(btnId);
+        if (inp && btn) btn.disabled = !inp.value.trim();
+      }
+
+      async function syncFromSheet(silent) {
+        try {
+          const res = await fetch(`${API_URL}?key=${encodeURIComponent(API_KEY)}`, { cache: 'no-store' });
+          const data = await res.json();
+          if (data.error) {
+            if (!silent) toast('Sync error: ' + data.error);
+            return;
+          }
+          if (Array.isArray(data.events)) state.events = data.events;
+          if (Array.isArray(data.chores)) state.chores = data.chores;
+          if (Array.isArray(data.groceries)) state.groceries = filterQueuedGroceries(data.groceries);
+          save();
+          renderFilters();
+          renderCalendar();
+          renderChores();
+          renderGroceries();
+          if (document.getElementById('modal-chores-exp').classList.contains('open')) renderExpandedChores();
+          if (document.getElementById('modal-groc-exp').classList.contains('open')) renderExpandedGroceries();
+          if (!silent) toast('Synced with Google Sheet');
+        } catch (err) {
+          if (!silent) toast('Offline — using saved data');
+        }
+      }
+
+      async function postToSheet(payload) {
+        try {
+          const res = await fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(Object.assign({ key: API_KEY }, payload))
+          });
+          const data = await res.json();
+          if (data && Array.isArray(data.chores)) { state.chores = data.chores; renderChores(); renderFilters(); if (document.getElementById('modal-chores-exp').classList.contains('open')) renderExpandedChores(); }
+          if (data && Array.isArray(data.groceries)) { state.groceries = filterQueuedGroceries(data.groceries); renderGroceries(); if (document.getElementById('modal-groc-exp').classList.contains('open')) renderExpandedGroceries(); }
+          if (data && Array.isArray(data.events)) { state.events = data.events; renderCalendar(); }
+          save();
+        } catch (err) {
+          toast('Could not reach Google Sheet');
+        }
+      }
+
+      let filterSec = 60, filterTimer = null;
+      function updateFilterPill() {}
+      function startFilterTimer() {
+        clearInterval(filterTimer);
+        filterSec = 60;
+        filterTimer = setInterval(() => {
+          if (state.person === 'All') { clearInterval(filterTimer); return; }
+          filterSec--;
+          if (filterSec <= 0) { setPerson('All'); toast('Filter reset to All'); }
+        }, 1000);
+      }
+      function setPerson(name) {
+        state.person = name;
+        if (name === 'All') clearInterval(filterTimer);
+        else startFilterTimer();
+        renderFilters(); renderCalendar(); renderChores();
+      }
+
+      let calResetTimer = null;
+      function scheduleCalendarReset() {
+        clearTimeout(calResetTimer);
+        if (state.calView === 'week' && state.anchorISO === TODAY_ISO) return;
+        calResetTimer = setTimeout(() => {
+          if (state.calView !== 'week' || state.anchorISO !== TODAY_ISO) {
+            state.calView = 'week';
+            state.anchorISO = TODAY_ISO;
+            save();
+            renderCalendar();
+          }
+        }, 60000);
+      }
+
+      let hcSec = 120, hcTimer = null;
+      function switchView(v) {
+        state.view = v;
+        const isHome = v === 'home';
+        document.getElementById('view-hub').classList.toggle('hidden', isHome);
+        document.getElementById('filter-bar').classList.toggle('hidden', isHome);
+        document.getElementById('view-home').classList.toggle('hidden', !isHome);
+
+        clearInterval(hcTimer);
+        if (isHome) {
+          hcSec = 120;
+          document.getElementById('hc-timer').textContent = `Auto-returns in ${fmtMMSS(hcSec)}`;
+          hcTimer = setInterval(() => {
+            hcSec--;
+            document.getElementById('hc-timer').textContent = `Auto-returns in ${fmtMMSS(hcSec)}`;
+            if (hcSec <= 0) { switchView('hub'); toast('Returned to Family Hub'); }
+          }, 1000);
+          renderHome();
+        }
+      }
+
+      function renderFilters() {
+        const names = ['All', 'John', 'Sam', 'Kaylee', 'Olivia', 'Henry'];
+        document.getElementById('person-pills').innerHTML = names.map(n => {
+          const dot = n !== 'All' ? `<span class="p-dot" style="background:${PEOPLE[n].hex};"></span>` : '';
+          let countHtml = '';
+          if (n === 'Kaylee' || n === 'Olivia' || n === 'Henry') {
+            const rem = state.chores.filter(c => c.kid === n && !c.done).length;
+            if (rem > 0) countHtml = ` <span style="opacity:0.75;font-weight:600;">(${rem})</span>`;
+          }
+          return `<button type="button" class="person-pill ${state.person === n ? 'active' : ''}" data-person="${n}">${dot}${n}${countHtml}</button>`;
+        }).join('');
+      }
+
+      function renderCalendar() {
+        document.querySelectorAll('[data-cal-view]').forEach(b => b.classList.toggle('active', b.getAttribute('data-cal-view') === state.calView));
+        const host = document.getElementById('cal-host');
+        const anchor = parseISO(state.anchorISO);
+        const isDark = document.documentElement.classList.contains('dark');
+        const evs = state.events.filter(e => {
+          if (state.person === 'All') return true;
+          const list = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
+          return list.includes(state.person) || list.includes('Family');
+        });
+        const nowDec = getDenverParts().decHour;
+        const isPastEvent = (e) => {
+          const endD = e.endDate || e.date;
+          if (endD < TODAY_ISO) return true;
+          if (e.date > TODAY_ISO) return false;
+          return !e.allDay && e.date === TODAY_ISO && endD === TODAY_ISO && e.end <= nowDec;
+        };
+        const sortByFamilyFirst = (a, b) => {
+          const aFam = a.person === 'Family' ? 0 : 1;
+          const bFam = b.person === 'Family' ? 0 : 1;
+          if (aFam !== bFam) return aFam - bFam;
+          if (a.allDay !== b.allDay) return a.allDay ? -1 : 1;
+          return 0;
+        };
+
+        function layoutOverlaps(colEvs) {
+          if (!colEvs.length) return [];
+          const sorted = [...colEvs].sort((a, b) => (a.start - b.start) || (b.end - a.end));
+          const placed = [];
+          let cluster = [], clusterEnd = -Infinity;
+          function flushCluster() {
+            if (!cluster.length) return;
+            const cols = [];
+            cluster.forEach(ev => {
+              let lane = cols.findIndex(endT => endT <= ev.start + 0.001);
+              if (lane === -1) { lane = cols.length; cols.push(ev.end); }
+              else cols[lane] = ev.end;
+              ev._lane = lane;
+            });
+            const totalLanes = cols.length;
+            cluster.forEach(ev => placed.push({ ev, lane: ev._lane, totalLanes }));
+            cluster = []; clusterEnd = -Infinity;
+          }
+          sorted.forEach(ev => {
+            if (cluster.length && ev.start >= clusterEnd - 0.001) flushCluster();
+            cluster.push(ev);
+            clusterEnd = Math.max(clusterEnd, ev.end);
+          });
+          flushCluster();
+          return placed;
+        }
+
+        function renderEventBlocks(colEvs, startH, span, forcedPerson) {
+          const endH = startH + span;
+          return layoutOverlaps(colEvs).map(({ ev: e, lane, totalLanes }) => {
+            const top = ((Math.max(startH, e.start) - startH) / span) * 100;
+            const ht = Math.max(4.5, ((Math.min(endH, e.end) - Math.max(startH, e.start)) / span) * 100);
+            const peopleList = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
+            const displayPerson = forcedPerson || (state.person !== 'All' && peopleList.includes(state.person) ? state.person : (peopleList.length > 1 ? 'Family' : e.person));
+            const p = PEOPLE[displayPerson] || PEOPLE.Family;
+            const wPct = 100 / totalLanes;
+            return `<div class="ev-block${isPastEvent(e) ? ' past' : ''}" data-ev-id="${e.id}" style="top:${top}%;height:calc(${ht}% - 2px);left:calc(${lane * wPct}% + 2px);width:calc(${wPct}% - 4px);right:auto;background:${p.bg};border-left-color:${p.hex};color:${isDark ? p.dark : p.light};">
+              <div class="ev-title">${e.title}</div>
+              ${ht >= 7 && e.loc ? `<div class="ev-sub">${e.loc}</div>` : ''}
+            </div>`;
+          }).join('');
+        }
+
+        if (state.calView === 'month') {
+          document.getElementById('cal-title').textContent = `${MONTHS[anchor.getMonth()]} ${anchor.getFullYear()}`;
+          const first = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
+          const gridStart = new Date(anchor.getFullYear(), anchor.getMonth(), 1 - first.getDay());
+          const daysInM = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0).getDate();
+          const rows = Math.ceil((first.getDay() + daysInM) / 7);
+          const head = DOW.map(d => `<div class="cal-head-cell"><span class="dow">${d}</span></div>`).join('');
+          let cells = '';
+          for (let i = 0; i < rows * 7; i++) {
+            const dt = new Date(gridStart); dt.setDate(gridStart.getDate() + i);
+            const iso = toISO(dt);
+            const dayEvs = evs.filter(e => e.date === iso).sort(sortByFamilyFirst);
+            const hasBday = dayEvs.some(isBirthdayEvent);
+            const pills = dayEvs.slice(0, 4).map(e => {
+              const peopleList = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
+              const displayPerson = state.person !== 'All' && peopleList.includes(state.person) ? state.person : (peopleList.length > 1 ? 'Family' : e.person);
+              const p = PEOPLE[displayPerson] || PEOPLE.Family;
+              const bdayCls = isBirthdayEvent(e) ? ' bday' : '';
+              const pastCls = isPastEvent(e) ? ' past' : '';
+              const lbl = isBirthdayEvent(e) ? `🎂 ${e.title}` : e.title;
+              return e.allDay
+                ? `<div class="m-pill${pastCls}${bdayCls}" data-ev-id="${e.id}" style="background:${p.hex};color:#fff;">${lbl}</div>`
+                : `<div class="m-pill${pastCls}${bdayCls}" data-ev-id="${e.id}" style="background:${p.bg};border-left-color:${p.hex};color:${isDark ? p.dark : p.light};">${lbl}</div>`;
+            }).join('');
+            cells += `<div class="month-cell ${dt.getMonth() !== anchor.getMonth() ? 'other' : ''}${hasBday ? ' has-bday' : ''}" data-mday="${iso}">
+              <span class="dnum ${iso === TODAY_ISO ? 'today' : ''}" style="width:28px;height:28px;font-size:15px;">${dt.getDate()}</span>${pills}</div>`;
+          }
+          host.innerHTML = `<div class="month-head">${head}</div><div class="month-body" style="grid-template-rows:repeat(${rows},minmax(0,1fr));">${cells}</div>`;
+          return;
+        }
+
+        if (state.calView === 'day') {
+          document.getElementById('cal-title').textContent = `${DOW_SHORT[anchor.getDay()]}, ${MONTHS[anchor.getMonth()]} ${anchor.getDate()}, ${anchor.getFullYear()}`;
+          const colPeople = state.person === 'All' ? ['Family', 'John', 'Sam', 'Kaylee', 'Olivia', 'Henry'] : [state.person];
+          const colCount = colPeople.length;
+          const startH = 6, endH = 22, span = endH - startH;
+          const showNowLine = state.anchorISO === TODAY_ISO && nowDec >= startH && nowDec <= endH;
+          const nowPct = ((nowDec - startH) / span) * 100;
+          const gridCols = `64px repeat(${colCount}, minmax(0, 1fr))`;
+
+          const headCells = colPeople.map(name => {
+            const p = PEOPLE[name] || PEOPLE.Family;
+            return `<div class="cal-head-cell" style="flex-direction:row;justify-content:center;gap:8px;padding:12px 6px;">
+              <span class="p-dot" style="background:${p.hex};"></span>
+              <span style="font-size:17px;font-weight:800;color:var(--text);">${name}</span>
+            </div>`;
+          }).join('');
+
+          const allCells = colPeople.map(name => {
+            const pEvs = state.events.filter(e => {
+              if (e.date !== state.anchorISO || !e.allDay) return false;
+              const list = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
+              return state.person === 'All' ? list.includes(name) : (list.includes(name) || list.includes('Family'));
+            }).sort(sortByFamilyFirst);
+            return `<div class="allday-cell">${pEvs.map(e => {
+              const list = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
+              const colHex = (list.includes(name) ? (PEOPLE[name] || PEOPLE.Family) : (PEOPLE[e.person] || PEOPLE.Family)).hex;
+              return `<div class="allday-chip${isPastEvent(e) ? ' past' : ''}" data-ev-id="${e.id}" style="background:${isBirthdayEvent(e) ? 'linear-gradient(90deg,#ec4899,#a855f7)' : colHex};">${isBirthdayEvent(e) ? '🎂 ' : ''}${e.title}</div>`;
+            }).join('')}</div>`;
+          }).join('');
+
+          const axis = Array.from({ length: span }, (_, i) => `<div class="axis-cell">${i > 0 ? `<span>${fmtHour(startH + i)}</span>` : ''}</div>`).join('');
+          const slots = Array.from({ length: span }, () => `<div class="hr-slot"></div>`).join('');
+          const cols = colPeople.map(name => {
+            const colEvs = state.events.filter(e => {
+              if (e.date !== state.anchorISO || e.allDay) return false;
+              const list = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
+              return state.person === 'All' ? list.includes(name) : (list.includes(name) || list.includes('Family'));
+            });
+            const blocks = renderEventBlocks(colEvs, startH, span, name);
+            return `<div class="day-col">${slots}${blocks}${showNowLine ? `<div class="now-line" style="top:${nowPct}%;"></div>` : ''}</div>`;
+          }).join('');
+
+          host.innerHTML = `<div class="cal-head-row" style="grid-template-columns:${gridCols};"><div style="font-size:11px;font-weight:800;color:var(--text-3);display:flex;align-items:flex-end;justify-content:flex-end;padding:0 8px 8px;">MST</div>${headCells}</div>
+            <div class="cal-allday-row" style="grid-template-columns:${gridCols};"><div style="font-size:10px;font-weight:800;color:var(--text-3);display:flex;align-items:center;justify-content:flex-end;padding-right:8px;">ALL</div>${allCells}</div>
+            <div class="cal-body-grid" style="grid-template-columns:${gridCols};"><div class="axis-col">${axis}</div>${cols}</div>`;
+          return;
+        }
+
+        const ws = startOfWeek(anchor);
+        const we = new Date(ws); we.setDate(ws.getDate() + 6);
+        document.getElementById('cal-title').textContent = ws.getMonth() === we.getMonth()
+          ? `${MSHORT[ws.getMonth()]} ${ws.getDate()} – ${MSHORT[we.getMonth()]} ${we.getDate()}, ${we.getFullYear()}`
+          : `${MSHORT[ws.getMonth()]} ${ws.getDate()} – ${MSHORT[we.getMonth()]} ${we.getDate()}`;
+
+        const days = Array.from({ length: 7 }, (_, i) => {
+          const dt = new Date(ws); dt.setDate(ws.getDate() + i);
+          return { iso: toISO(dt), dow: DOW[i], num: dt.getDate() };
+        });
+
+        const startH = 6, endH = 22, span = endH - startH;
+        const showNowLine = nowDec >= startH && nowDec <= endH;
+        const nowPct = ((nowDec - startH) / span) * 100;
+
+        const headCells = days.map(d => `<div class="cal-head-cell"><span class="dow ${d.iso === TODAY_ISO ? 'today' : ''}">${d.dow}</span><span class="dnum ${d.iso === TODAY_ISO ? 'today' : ''}">${d.num}</span></div>`).join('');
+        const allCells = days.map(d => `<div class="allday-cell">${evs.filter(e => e.date === d.iso && e.allDay && !isBirthdayEvent(e)).sort(sortByFamilyFirst).map(e => {
+          const peopleList = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
+          const displayPerson = state.person !== 'All' && peopleList.includes(state.person) ? state.person : (peopleList.length > 1 ? 'Family' : e.person);
+          return `<div class="allday-chip${isPastEvent(e) ? ' past' : ''}" data-ev-id="${e.id}" style="background:${(PEOPLE[displayPerson]||PEOPLE.Family).hex};">${e.title}</div>`;
+        }).join('')}</div>`).join('');
+        const axis = Array.from({ length: span }, (_, i) => `<div class="axis-cell">${i > 0 ? `<span>${fmtHour(startH + i)}</span>` : ''}</div>`).join('');
+        const slots = Array.from({ length: span }, () => `<div class="hr-slot"></div>`).join('');
+        const cols = days.map(d => {
+          const bdayEvs = evs.filter(e => e.date === d.iso && isBirthdayEvent(e));
+          const bdayRibbon = bdayEvs.length
+            ? `<div class="bday-ribbon" data-ev-id="${bdayEvs[0].id}" title="${bdayEvs.map(b => b.title).join(', ')}"><span>${bdayEvs.map(formatBirthdayLabel).join(' • ')}</span></div>`
+            : '';
+          const colEvs = evs.filter(e => e.date === d.iso && !e.allDay && !isBirthdayEvent(e));
+          const blocks = renderEventBlocks(colEvs, startH, span);
+          return `<div class="day-col${bdayEvs.length ? ' has-bday' : ''}">${bdayRibbon}${slots}${blocks}${(d.iso === TODAY_ISO && showNowLine) ? `<div class="now-line" style="top:${nowPct}%;"></div>` : ''}</div>`;
+        }).join('');
+
+        host.innerHTML = `<div class="cal-head-row"><div style="font-size:11px;font-weight:800;color:var(--text-3);display:flex;align-items:flex-end;justify-content:flex-end;padding:0 8px 8px;">MST</div>${headCells}</div>
+          <div class="cal-allday-row"><div style="font-size:10px;font-weight:800;color:var(--text-3);display:flex;align-items:center;justify-content:flex-end;padding-right:8px;">ALL</div>${allCells}</div>
+          <div class="cal-body-grid"><div class="axis-col">${axis}</div>${cols}</div>`;
+      }
+
+      function renderChores() {
+        const pf = state.person;
+        const badge = document.getElementById('chore-badge');
+        const list = document.getElementById('chore-list');
+        if (pf === 'John' || pf === 'Sam') {
+          badge.textContent = pf; badge.style.background = PEOPLE[pf].hex; badge.style.color = '#fff';
+          document.getElementById('chore-stat').textContent = 'Schedule Only';
+          document.getElementById('chore-bar').style.width = '0%';
+          list.innerHTML = `<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--text-2);font-size:20px;background:var(--bg-sub);border-radius:16px;border:1.5px dashed var(--border);"><strong>No chores assigned</strong><span style="margin-top:6px;">Personal schedule only for ${pf}.</span></div>`;
+          return;
+        }
+        const items = pf === 'All' ? state.chores : state.chores.filter(c => c.kid === pf);
+        const done = items.filter(c => c.done).length;
+        const pct = items.length ? Math.round((done / items.length) * 100) : 0;
+        badge.textContent = pf === 'All' ? 'All Kids' : pf;
+        badge.style.background = pf === 'All' ? 'var(--bg-pill)' : PEOPLE[pf].hex;
+        badge.style.color = pf === 'All' ? 'var(--text-2)' : '#fff';
+        document.getElementById('chore-stat').textContent = `${done}/${items.length} • ${pct}%`;
+        document.getElementById('chore-bar').style.width = `${pct}%`;
+        list.innerHTML = items.map(c => `<button type="button" class="check-row ${c.done ? 'done' : ''}" data-chore="${c.id}">
+          <span class="cbox">${c.done ? '✓' : ''}</span>
+          <span class="clabel">${c.task}</span>
+          <span class="badge" style="background:${PEOPLE[c.kid].hex};color:#fff;">${c.kid}</span>
+        </button>`).join('');
+      }
+
+      function renderGroceries() {
+        const items = state.groceries;
+        document.getElementById('groc-list').innerHTML = items.length
+          ? items.map(g => `<div class="check-row" data-open-groc="1" style="cursor:pointer;">
+              <span style="width:8px;height:8px;border-radius:50%;background:var(--accent);flex-shrink:0;"></span>
+              <span class="clabel">${g.item}</span>
+            </div>`).join('')
+          : `<div style="padding:28px;text-align:center;font-size:19px;color:var(--text-3);">No items listed</div>`;
+      }
+
+      function renderHome() {
+        const scenes = [['All Off','🌑'],['Evening Cozy','🌆'],['Movie Night','🎬'],['Away','🚗']];
+        document.getElementById('hc-host').innerHTML = `
+          <div class="card hc-card">
+            <div class="hc-label"><span>Quick Scenes</span><span>Lutron &amp; Audio</span></div>
+            <div class="scenes-grid">${scenes.map(([s,ic]) => `<button type="button" class="scene-btn ${state.scene === s ? 'active' : ''}" data-scene="${s}"><span style="font-size:34px;">${ic}</span><span>${s}</span></button>`).join('')}</div>
+          </div>
+
+          <div class="card hc-card">
+            <div class="hc-label"><span>Lutron Caseta Diva Dimmers</span><span>${state.dimmers.filter(d=>d.on).length}/${state.dimmers.length} On</span></div>
+            <div class="dimmers-grid">${state.dimmers.map(d => `<div class="dimmer-box ${d.on ? 'on' : ''}">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <div><div style="font-size:23px;font-weight:800;">${d.name}</div><div style="font-size:16px;color:var(--text-2);margin-top:2px;">${d.on ? d.level+'% Brightness' : 'Off'}</div></div>
+                <button type="button" class="toggle ${d.on ? 'on' : ''}" data-dtog="${d.id}"><span class="toggle-knob"></span></button>
+              </div>
+              <input type="range" class="slider" min="5" max="100" value="${d.level}" data-dslide="${d.id}" />
+            </div>`).join('')}</div>
+          </div>
+
+          <div class="hvac-grid">
+            <div class="card hc-card" style="gap:12px;">
+              <div class="hc-label"><span>Main Floor Nest</span></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <button type="button" class="step-btn" data-temp="main:-1">−</button>
+                <span style="font-size:44px;font-weight:900;">${state.mainTemp}°</span>
+                <button type="button" class="step-btn" data-temp="main:1">+</button>
+              </div>
+            </div>
+            <div class="card hc-card" style="gap:12px;">
+              <div class="hc-label"><span>Upstairs Nest</span></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <button type="button" class="step-btn" data-temp="up:-1">−</button>
+                <span style="font-size:44px;font-weight:900;">${state.upTemp}°</span>
+                <button type="button" class="step-btn" data-temp="up:1">+</button>
+              </div>
+            </div>
+            <div class="card hc-card" style="gap:14px;justify-content:space-between;">
+              <div class="hc-label"><span>Panasonic ERV</span></div>
+              <button type="button" id="btn-erv" class="btn-accent" style="width:100%;padding:16px;font-size:21px;background:${state.ervBoost ? '#10b981' : 'var(--bg-sub)'};color:${state.ervBoost ? '#052e16' : 'var(--text)'};border:1.5px solid var(--border);">${state.ervBoost ? 'Boost Active' : 'Start Boost'}</button>
+            </div>
+          </div>
+
+          <div class="card hc-card" style="background:linear-gradient(135deg,#181f2c,#10141d);color:#f4f4f5;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <div style="font-size:14px;font-weight:800;color:#34d399;text-transform:uppercase;letter-spacing:0.06em;">WiiM Amp • Spotify Connect</div>
+                <div style="font-size:28px;font-weight:800;margin-top:4px;">Skating — Vince Guaraldi Trio</div>
+              </div>
+              <button type="button" id="btn-play" class="btn-accent" style="background:#10b981;color:#052e16;padding:14px 26px;font-size:21px;">${state.playing ? '⏸ Pause' : '▶ Play'}</button>
+            </div>
+            <div style="display:flex;align-items:center;gap:16px;margin-top:6px;">
+              <span style="font-size:18px;font-weight:700;color:#a1a1aa;white-space:nowrap;">Vol ${state.volume}%</span>
+              <input type="range" class="slider" min="0" max="100" value="${state.volume}" id="vol-slider" />
+            </div>
+          </div>
+        `;
+      }
+
+      function stepCalendar(dir) {
+        const d = parseISO(state.anchorISO);
+        if (state.calView === 'month') d.setMonth(d.getMonth() + dir);
+        else if (state.calView === 'day') d.setDate(d.getDate() + dir);
+        else d.setDate(d.getDate() + dir * 7);
+        state.anchorISO = toISO(d);
+        renderCalendar();
+        scheduleCalendarReset();
+      }
+
+      document.addEventListener('click', (e) => {
+        if (state.view === 'hub' && state.person !== 'All') filterSec = 60;
+        if (state.view === 'hub' && (state.calView !== 'week' || state.anchorISO !== TODAY_ISO)) scheduleCalendarReset();
+        if (state.view === 'home') hcSec = 120;
+
+        const evEl = e.target.closest('[data-ev-id]');
+        if (evEl) { openEventDetail(evEl.getAttribute('data-ev-id')); return; }
+
+        const pBtn = e.target.closest('[data-person]');
+        if (pBtn) { const p = pBtn.getAttribute('data-person'); setPerson(state.person === p && p !== 'All' ? 'All' : p); return; }
+
+        const cv = e.target.closest('[data-cal-view]');
+        if (cv) { state.calView = cv.getAttribute('data-cal-view'); save(); renderCalendar(); scheduleCalendarReset(); return; }
+
+        const mday = e.target.closest('[data-mday]');
+        if (mday) { state.anchorISO = mday.getAttribute('data-mday'); state.calView = 'week'; renderCalendar(); scheduleCalendarReset(); return; }
+
+        const openGroc = e.target.closest('[data-open-groc]');
+        if (openGroc) { renderExpandedGroceries(); document.getElementById('modal-groc-exp').classList.add('open'); return; }
+
+        const ch = e.target.closest('[data-chore]');
+        if (ch) {
+          const item = state.chores.find(c => String(c.id) === String(ch.getAttribute('data-chore')));
+          if (item) {
+            item.done = !item.done;
+            save();
+            renderChores();
+            renderFilters();
+            if (document.getElementById('modal-chores-exp').classList.contains('open')) renderExpandedChores();
+            if (item.row) postToSheet({ action: 'toggleChore', row: item.row, kid: item.kid, task: item.task, isOneTime: Boolean(item.isOneTime), done: item.done });
+          }
+          return;
+        }
+
+        const gd = e.target.closest('[data-del-groc]');
+        if (gd) {
+          const targetId = String(gd.getAttribute('data-del-groc'));
+          const idx = state.groceries.findIndex(g => String(g.id) === targetId);
+          if (idx > -1) {
+            const [removed] = state.groceries.splice(idx, 1);
+            save();
+            renderGroceries();
+            renderExpandedGroceries();
+            queueGroceryDelete(removed, idx);
+          }
+          return;
+        }
+
+        const sc = e.target.closest('[data-scene]');
+        if (sc) {
+          state.scene = sc.getAttribute('data-scene');
+          if (state.scene === 'All Off' || state.scene === 'Away') state.dimmers.forEach(d => d.on = false);
+          else if (state.scene === 'Evening Cozy') state.dimmers.forEach(d => { d.on = true; d.level = 60; });
+          else if (state.scene === 'Movie Night') state.dimmers.forEach(d => { d.on = d.id === 'pendants' || d.id === 'living'; d.level = 20; });
+          save(); renderHome(); toast(`Scene: ${state.scene}`); return;
+        }
+
+        const dtog = e.target.closest('[data-dtog]');
+        if (dtog) { const d = state.dimmers.find(x => x.id === dtog.getAttribute('data-dtog')); if (d) { d.on = !d.on; save(); renderHome(); } return; }
+
+        const tBtn = e.target.closest('[data-temp]');
+        if (tBtn) {
+          const [zone, delta] = tBtn.getAttribute('data-temp').split(':');
+          if (zone === 'main') state.mainTemp = Math.max(58, Math.min(78, state.mainTemp + Number(delta)));
+          else state.upTemp = Math.max(58, Math.min(78, state.upTemp + Number(delta)));
+          save(); renderHome(); return;
+        }
+
+        if (e.target.closest('#btn-erv')) { state.ervBoost = !state.ervBoost; save(); renderHome(); toast(state.ervBoost ? 'ERV Boost Active' : 'ERV Boost Off'); return; }
+        if (e.target.closest('#btn-play')) { state.playing = !state.playing; save(); renderHome(); return; }
+      });
+
+      document.addEventListener('input', (e) => {
+        const ds = e.target.closest('[data-dslide]');
+        if (ds) { const d = state.dimmers.find(x => x.id === ds.getAttribute('data-dslide')); if (d) { d.level = Number(ds.value); d.on = d.level > 0; save(); renderHome(); } }
+        if (e.target.id === 'vol-slider') { state.volume = Number(e.target.value); save(); }
+      });
+
+      document.getElementById('btn-theme').addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        document.getElementById('btn-theme').textContent = isDark ? '☀ Warm Light' : '🌙 Dark Mode';
+        renderCalendar();
+      });
+
+      const themeMedia = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+      function applySystemTheme(isDark) {
+        document.documentElement.classList.toggle('dark', isDark);
+        document.getElementById('btn-theme').textContent = isDark ? '☀ Warm Light' : '🌙 Dark Mode';
+        renderCalendar();
+      }
+      if (themeMedia) {
+        applySystemTheme(themeMedia.matches);
+        themeMedia.addEventListener('change', (e) => applySystemTheme(e.matches));
+      }
+
+      document.getElementById('btn-fullscreen').addEventListener('click', () => {
+        frameless = !frameless;
+        bezel.classList.toggle('frameless', frameless);
+        document.getElementById('btn-fullscreen').textContent = frameless ? '▣ Show Frame' : '⛶ Full Screen';
+        scaleFrame();
+      });
+
+      document.getElementById('btn-open-ghome').addEventListener('click', (e) => {
+        if (!/Android/i.test(navigator.userAgent)) {
+          e.preventDefault();
+          window.open('https://home.google.com', '_blank', 'noopener');
+        }
+      });
+
+      document.getElementById('cal-prev').addEventListener('click', () => stepCalendar(-1));
+      document.getElementById('cal-today').addEventListener('click', () => { state.anchorISO = TODAY_ISO; renderCalendar(); scheduleCalendarReset(); });
+      document.getElementById('cal-next').addEventListener('click', () => stepCalendar(1));
+
+      let calTouchX = 0, calTouchY = 0;
+      const calHostEl = document.getElementById('cal-host');
+      calHostEl.addEventListener('touchstart', (e) => {
+        calTouchX = e.changedTouches[0].clientX;
+        calTouchY = e.changedTouches[0].clientY;
+      }, { passive: true });
+      calHostEl.addEventListener('touchend', (e) => {
+        const dx = e.changedTouches[0].clientX - calTouchX;
+        const dy = e.changedTouches[0].clientY - calTouchY;
+        if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.5) stepCalendar(dx < 0 ? 1 : -1);
+      }, { passive: true });
+
+      document.getElementById('groc-input').addEventListener('input', () => updateAddButtonState('groc-input', 'groc-add-btn'));
+      document.getElementById('groc-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('groc-input');
+        const val = inp.value.trim();
+        if (!val) return;
+        state.groceries.unshift({ id: Date.now(), item: val, cat: 'Grocery', done: false });
+        inp.value = '';
+        updateAddButtonState('groc-input', 'groc-add-btn');
+        save(); renderGroceries(); toast('Added grocery item');
+        postToSheet({ action: 'addGrocery', item: val, cat: 'Grocery' });
+      });
+
+      document.getElementById('btn-open-add').addEventListener('click', () => {
+        document.getElementById('ev-date').value = TODAY_ISO;
+        document.getElementById('ev-end-date').value = '';
+        document.getElementById('modal-add').classList.add('open');
+      });
+      document.getElementById('btn-close-add').addEventListener('click', () => document.getElementById('modal-add').classList.remove('open'));
+      document.getElementById('btn-cancel-add').addEventListener('click', () => document.getElementById('modal-add').classList.remove('open'));
+      document.getElementById('form-add-event').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = document.getElementById('ev-title').value.trim();
+        const startDate = document.getElementById('ev-date').value || TODAY_ISO;
+        const endDateVal = document.getElementById('ev-end-date').value || startDate;
+        const [sh, sm] = (document.getElementById('ev-start').value || '16:00').split(':').map(Number);
+        const [eh, em] = (document.getElementById('ev-end').value || '17:30').split(':').map(Number);
+        const newEv = {
+          id: Date.now(),
+          date: startDate,
+          endDate: endDateVal >= startDate ? endDateVal : startDate,
+          allDay: document.getElementById('ev-allday').checked,
+          start: sh + (sm||0)/60,
+          end: Math.max(sh + (sm||0)/60 + 0.5, eh + (em||0)/60),
+          title,
+          person: document.getElementById('ev-person').value,
+          loc: document.getElementById('ev-loc').value.trim() || 'Denver'
+        };
+        state.events.push(newEv);
+        save();
+        document.getElementById('modal-add').classList.remove('open');
+        document.getElementById('form-add-event').reset();
+        document.getElementById('ev-date').value = TODAY_ISO;
+        renderCalendar();
+        toast(`Added "${title}"`);
+        postToSheet({ action: 'addEvent', ...newEv });
+      });
+
+      function updateClock() {
+        const dp = getDenverParts();
+        document.getElementById('live-time').textContent = `${dp.hour % 12 || 12}:${String(dp.minute).padStart(2, '0')}`;
+        document.getElementById('live-ampm').textContent = dp.hour >= 12 ? 'PM' : 'AM';
+        document.getElementById('live-date').textContent = `${dp.weekday}, ${MSHORT[dp.month - 1]} ${dp.day}`;
+        if (dp.iso !== TODAY_ISO) {
+          TODAY_ISO = dp.iso;
+          state.anchorISO = TODAY_ISO;
+          updateCountdowns();
+          renderCalendar();
+          syncFromSheet(true);
+        }
+      }
+
+      const WX_LOCS = {
+        denver: { lat: 39.7368, lon: -104.9268, tz: 'America/Denver', title: 'Denver, CO (Home)', sub: 'Denver, CO • Live Open-Meteo', bg: 'linear-gradient(135deg, rgba(245,158,11,0.18), rgba(217,119,6,0.06))', border: 'rgba(245,158,11,0.45)', dailyLabel: '7-Day Forecast' },
+        eldora: { lat: 39.9372, lon: -105.5827, tz: 'America/Denver', title: 'Nederland / Eldora', sub: 'Base 9,200 ft / Summit 10,800 ft • Live', bg: 'linear-gradient(135deg, rgba(14,165,233,0.20), rgba(2,132,199,0.06))', border: 'rgba(14,165,233,0.45)', dailyLabel: '7-Day Mountain Forecast' },
+        turks:  { lat: 21.7966, lon: -72.1835, tz: 'America/Grand_Turk', title: 'Turks & Caicos', sub: 'Grace Bay • Live Forecast', bg: 'linear-gradient(135deg, rgba(20,184,166,0.20), rgba(13,148,136,0.06))', border: 'rgba(20,184,166,0.45)', dailyLabel: '7-Day Beach Forecast' }
+      };
+      const WMO = {
+        0: ['☀️', 'Clear Sky'], 1: ['🌤', 'Mostly Clear'], 2: ['⛅', 'Partly Cloudy'], 3: ['☁️', 'Overcast'],
+        45: ['🌫', 'Fog'], 48: ['🌫', 'Rime Fog'], 51: ['🌦', 'Light Drizzle'], 53: ['🌦', 'Drizzle'], 55: ['🌧', 'Heavy Drizzle'],
+        61: ['🌧', 'Light Rain'], 63: ['🌧', 'Rain'], 65: ['🌧', 'Heavy Rain'], 71: ['🌨', 'Light Snow'], 73: ['❄️', 'Snow'],
+        75: ['❄️', 'Heavy Snow'], 77: ['❄️', 'Snow Grains'], 80: ['🌦', 'Rain Showers'], 81: ['🌧', 'Showers'], 82: ['⛈', 'Heavy Showers'],
+        85: ['🌨', 'Snow Showers'], 86: ['❄️', 'Heavy Snow'], 95: ['⛈', 'Thunderstorm']
+      };
+      function wmoInfo(code) { return WMO[code] || ['🌤', 'Fair']; }
+
+      const WX_DATA = {};
+      function updateWeatherPill() {
+        const pill = document.getElementById('live-wx-pill');
+        if (!pill) return;
+        const den = WX_DATA.denver;
+        const eldTab = document.querySelector('[data-wx-tab="eldora"]');
+        const eldVisible = eldTab && !eldTab.classList.contains('hidden');
