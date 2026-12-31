@@ -502,7 +502,7 @@
     .allday-chip:hover { filter: brightness(1.1); }
     .allday-chip.past { opacity: 0.45; filter: saturate(0.45); }
 
-    /* Left-side Birthday / Last Day Sidebar on Day Column */
+    /* Left-side Birthday Sidebar on Day Column */
     .bday-ribbon {
       position: absolute;
       top: 0;
@@ -534,7 +534,7 @@
     }
     .bday-ribbon:hover { filter: brightness(1.12); }
 
-    /* Diagonal Hatch + Scaled Watermark across NO SCHOOL spans */
+    /* Diagonal Hatch (NO SCHOOL only) + Auto-Fitted Watermark (NO SCHOOL & LAST DAY) */
     .noschool-hatch-layer {
       background-image: repeating-linear-gradient(
         -45deg,
@@ -553,7 +553,8 @@
         transparent 16px
       );
     }
-    .noschool-watermark {
+    .noschool-watermark,
+    .lastday-watermark {
       position: absolute;
       inset: 0;
       display: flex;
@@ -575,20 +576,20 @@
       overflow: hidden;
     }
     .noschool-watermark-text {
-      font-size: 36px;
+      font-size: 40px;
       font-weight: 900;
-      letter-spacing: 0.16em;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
       color: var(--text);
-      opacity: 0.12;
-      transform: rotate(-28deg);
+      opacity: 0.13;
       white-space: nowrap;
       user-select: none;
       text-align: center;
-      line-height: 1.12;
+      line-height: 1.05;
+      transform-origin: center center;
     }
     html:not(.dark) .noschool-watermark-text {
-      opacity: 0.13;
+      opacity: 0.14;
     }
 
     .cal-body-grid {
@@ -1408,8 +1409,8 @@
       if (window.ResizeObserver) {
         new ResizeObserver(scaleFrame).observe(stage);
       }
-      window.addEventListener('resize', scaleFrame);
-      window.addEventListener('orientationchange', scaleFrame);
+      window.addEventListener('resize', () => { scaleFrame(); requestAnimationFrame(fitNoSchoolWatermarks); });
+      window.addEventListener('orientationchange', () => { scaleFrame(); requestAnimationFrame(fitNoSchoolWatermarks); });
 
       const STATE_KEY = 'schwarz_apolo_27_v3';
       const TZ = 'America/Denver';
@@ -1479,13 +1480,7 @@
       function isLastDayEvent(e) {
         return Boolean(e.allDay) && /\blast\s+day\s+of\s+school\b/i.test(String(e.title || ''));
       }
-      function isRibbonEvent(e) {
-        return isBirthdayEvent(e) || isLastDayEvent(e);
-      }
       function formatBirthdayName(e) {
-        if (isLastDayEvent(e)) {
-          return String(e.title || '').replace(/🎉/g, '').trim();
-        }
         const raw = String(e.title || '')
           .replace(/🎂/g, '')
           .replace(/\s*['’]s\s*(birthday|bday|b-day).*/i, '')
@@ -1494,7 +1489,7 @@
         return raw ? `${raw} Birthday` : String(e.title || '').replace(/🎂/g, '').trim();
       }
       function isOutOfTownEvent(e) {
-        if (isRibbonEvent(e)) return false;
+        if (isBirthdayEvent(e) || isLastDayEvent(e)) return false;
         const hasRange = Boolean(e.endDate && e.endDate > e.date);
         const text = `${String(e.title || '')} ${String(e.loc || '')}`;
         const hasCue = /\b(out of town|oot|travel|trip|flight|flying|vacation|getaway|ski)\b|^sam\s+in\b/i.test(text);
@@ -1539,6 +1534,38 @@
       function isEventHidden(e) {
         const hidden = Array.isArray(state.hiddenEventKeys) ? state.hiddenEventKeys : [];
         return hidden.includes(getEventHideKey(e)) || hidden.includes(String(e.id));
+      }
+
+      function fitNoSchoolWatermarks() {
+        document.querySelectorAll('.noschool-span-overlay, .noschool-watermark, .lastday-watermark').forEach(container => {
+          const textEl = container.querySelector('.noschool-watermark-text');
+          if (!textEl) return;
+
+          const cw = container.clientWidth;
+          const ch = container.clientHeight;
+          if (!cw || !ch) return;
+
+          textEl.style.transform = 'none';
+          const tw = textEl.offsetWidth || 1;
+          const th = textEl.offsetHeight || 1;
+
+          // Narrow 1-day column -> run vertically bottom-to-top (-90°)
+          if (cw / ch < 0.32) {
+            const targetLen = ch * 0.88;
+            const scale = Math.min(targetLen / tw, (cw * 0.72) / th);
+            textEl.style.transform = `rotate(-90deg) scale(${scale.toFixed(3)})`;
+            return;
+          }
+
+          // Multi-day or wider box -> align corner-to-corner along the diagonal
+          const angleRad = Math.atan2(ch * 0.78, cw * 0.88);
+          const angleDeg = -(angleRad * 180) / Math.PI;
+          const diagLen = Math.hypot(cw * 0.88, ch * 0.78);
+          const maxThickness = Math.min(cw, ch) * 0.42;
+          const scale = Math.min(diagLen / tw, maxThickness / th);
+
+          textEl.style.transform = `rotate(${angleDeg.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
+        });
       }
 
       function updateUnhideButton() {
@@ -1937,13 +1964,16 @@
             const dt = new Date(gridStart); dt.setDate(gridStart.getDate() + i);
             const iso = toISO(dt);
             const isWeekend = dt.getDay() === 0 || dt.getDay() === 6;
-            const dayEvs = evs.filter(e => eventCoversDate(e, iso) && !isNoSchoolEvent(e)).sort(sortByFamilyFirst);
-            const dayBdays = dayEvs.filter(isRibbonEvent);
+            const dayEvs = evs.filter(e => eventCoversDate(e, iso) && !isNoSchoolEvent(e) && !isLastDayEvent(e)).sort(sortByFamilyFirst);
+            const dayBdays = dayEvs.filter(isBirthdayEvent);
             const noSchoolEvs = !isWeekend ? evs.filter(e => eventCoversDate(e, iso) && isNoSchoolEvent(e)) : [];
             const noSchoolLabel = getNoSchoolLabel(noSchoolEvs);
-            const noSchoolHtml = noSchoolLabel
-              ? `<div class="noschool-watermark"><div class="noschool-watermark-text" style="font-size:18px;letter-spacing:0.08em;">${noSchoolLabel.replace('\n', '<br>')}</div></div>`
-              : '';
+            const lastDayEvs = evs.filter(e => eventCoversDate(e, iso) && isLastDayEvent(e));
+            const watermarkHtml = noSchoolLabel
+              ? `<div class="noschool-watermark"><div class="noschool-watermark-text">${noSchoolLabel.replace('\n', '<br>')}</div></div>`
+              : lastDayEvs.length
+                ? `<div class="lastday-watermark"><div class="noschool-watermark-text">LAST DAY<br>OF SCHOOL</div></div>`
+                : '';
             const dayOots = dayEvs.filter(e => eventCoversDate(e, iso) && isOutOfTownEvent(e));
             const hasBday = dayBdays.length > 0;
             const ootStyle = getDayOutOfTownStyle(dayOots, isDark);
@@ -1951,19 +1981,20 @@
               const peopleList = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
               const displayPerson = state.person !== 'All' && peopleList.includes(state.person) ? state.person : (peopleList.length > 1 ? 'Family' : e.person);
               const p = PEOPLE[displayPerson] || PEOPLE.Family;
-              const isR = isRibbonEvent(e);
-              const bdayCls = isR ? ' bday' : '';
+              const isB = isBirthdayEvent(e);
+              const bdayCls = isB ? ' bday' : '';
               const pastCls = isPastEvent(e) ? ' past' : '';
-              const lbl = isBirthdayEvent(e) ? `🎂 ${e.title}` : isLastDayEvent(e) ? `🎉 ${e.title}` : e.title;
-              const attr = isR ? `data-bday-date="${iso}"` : `data-ev-id="${e.id}"`;
+              const lbl = isB ? `🎂 ${e.title}` : e.title;
+              const attr = isB ? `data-bday-date="${iso}"` : `data-ev-id="${e.id}"`;
               return e.allDay
                 ? `<div class="m-pill${pastCls}${bdayCls}" ${attr} style="background:${p.hex};color:#fff;">${lbl}</div>`
                 : `<div class="m-pill${pastCls}${bdayCls}" ${attr} style="background:${p.bg};border-left-color:${p.hex};color:${isDark ? p.dark : p.light};">${lbl}</div>`;
             }).join('');
-            cells += `<div class="month-cell ${dt.getMonth() !== anchor.getMonth() ? 'other' : ''}${hasBday ? ' has-bday' : ''}${noSchoolLabel ? ' noschool-hatch-layer' : ''}" data-mday="${iso}" style="position:relative;${ootStyle}">${noSchoolHtml}
+            cells += `<div class="month-cell ${dt.getMonth() !== anchor.getMonth() ? 'other' : ''}${hasBday ? ' has-bday' : ''}${noSchoolLabel ? ' noschool-hatch-layer' : ''}" data-mday="${iso}" style="position:relative;${ootStyle}">${watermarkHtml}
               <span class="dnum ${iso === TODAY_ISO ? 'today' : ''}" style="width:28px;height:28px;font-size:15px;">${dt.getDate()}</span>${pills}</div>`;
           }
           host.innerHTML = `<div class="month-head">${head}</div><div class="month-body" style="grid-template-rows:repeat(${rows},minmax(0,1fr));">${cells}</div>`;
+          requestAnimationFrame(fitNoSchoolWatermarks);
           return;
         }
 
@@ -1987,7 +2018,7 @@
 
           const allCells = colPeople.map(name => {
             const pEvs = state.events.filter(e => {
-              if (isEventHidden(e) || !eventCoversDate(e, state.anchorISO) || !e.allDay || isRibbonEvent(e) || isNoSchoolEvent(e)) return false;
+              if (isEventHidden(e) || !eventCoversDate(e, state.anchorISO) || !e.allDay || isBirthdayEvent(e) || isNoSchoolEvent(e) || isLastDayEvent(e)) return false;
               const list = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
               return state.person === 'All' ? list.includes(name) : (list.includes(name) || list.includes('Family'));
             }).sort(sortByFamilyFirst);
@@ -2006,7 +2037,7 @@
               const list = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
               return state.person === 'All' ? list.includes(name) : (list.includes(name) || list.includes('Family'));
             });
-            const dayBdays = idx === 0 ? evs.filter(e => eventCoversDate(e, state.anchorISO) && isRibbonEvent(e)) : [];
+            const dayBdays = idx === 0 ? evs.filter(e => eventCoversDate(e, state.anchorISO) && isBirthdayEvent(e)) : [];
             const hasBdaySidebar = dayBdays.length > 0;
             const bdayRibbon = hasBdaySidebar
               ? `<div class="bday-ribbon" data-bday-date="${state.anchorISO}" title="${dayBdays.map(b => b.title).join(', ')}"><span class="bday-ribbon-text">${dayBdays.map(formatBirthdayName).join(' • ')}</span></div>`
@@ -2016,9 +2047,16 @@
               const list = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
               return name === 'Family' ? list.includes('Family') : (list.includes(name) || list.includes('Family'));
             }) : [];
-            const noSchoolHtml = colNoSchool.length
-              ? `<div class="noschool-watermark"><div class="noschool-watermark-text" style="font-size:32px;transform:rotate(-90deg);">NO SCHOOL</div></div>`
-              : '';
+            const colLastDay = evs.filter(e => {
+              if (!eventCoversDate(e, state.anchorISO) || !isLastDayEvent(e)) return false;
+              const list = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
+              return name === 'Family' ? list.includes('Family') : (list.includes(name) || list.includes('Family'));
+            });
+            const watermarkHtml = colNoSchool.length
+              ? `<div class="noschool-watermark"><div class="noschool-watermark-text">NO SCHOOL</div></div>`
+              : colLastDay.length
+                ? `<div class="lastday-watermark"><div class="noschool-watermark-text">LAST DAY OF SCHOOL</div></div>`
+                : '';
             const personOots = evs.filter(e => {
               if (!eventCoversDate(e, state.anchorISO) || !isOutOfTownEvent(e)) return false;
               const list = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
@@ -2026,12 +2064,13 @@
             });
             const ootStyle = getDayOutOfTownStyle(personOots, isDark);
             const blocks = renderEventBlocks(colEvs, startH, span, name, hasBdaySidebar);
-            return `<div class="day-col${hasBdaySidebar ? ' has-bday' : ''}${colNoSchool.length ? ' has-noschool noschool-hatch-layer' : ''}" style="${ootStyle}">${noSchoolHtml}${bdayRibbon}${slots}${blocks}${showNowLine ? `<div class="now-line" style="top:${nowPct}%;"></div>` : ''}</div>`;
+            return `<div class="day-col${hasBdaySidebar ? ' has-bday' : ''}${colNoSchool.length ? ' has-noschool noschool-hatch-layer' : ''}" style="${ootStyle}">${watermarkHtml}${bdayRibbon}${slots}${blocks}${showNowLine ? `<div class="now-line" style="top:${nowPct}%;"></div>` : ''}</div>`;
           }).join('');
 
           host.innerHTML = `<div class="cal-head-row" style="grid-template-columns:${gridCols};"><div style="font-size:11px;font-weight:800;color:var(--text-3);display:flex;align-items:flex-end;justify-content:flex-end;padding:0 8px 8px;">MST</div>${headCells}</div>
             <div class="cal-allday-row" style="grid-template-columns:${gridCols};"><div style="font-size:10px;font-weight:800;color:var(--text-3);display:flex;align-items:center;justify-content:flex-end;padding-right:8px;">ALL</div>${allCells}</div>
             <div class="cal-body-grid" style="grid-template-columns:${gridCols};"><div class="axis-col">${axis}</div>${cols}</div>`;
+          requestAnimationFrame(fitNoSchoolWatermarks);
           return;
         }
 
@@ -2051,7 +2090,7 @@
         const nowPct = ((nowDec - startH) / span) * 100;
 
         const headCells = days.map(d => `<div class="cal-head-cell"><span class="dow ${d.iso === TODAY_ISO ? 'today' : ''}">${d.dow}</span><span class="dnum ${d.iso === TODAY_ISO ? 'today' : ''}">${d.num}</span></div>`).join('');
-        const allCells = days.map(d => `<div class="allday-cell">${evs.filter(e => eventCoversDate(e, d.iso) && e.allDay && !isRibbonEvent(e) && !isNoSchoolEvent(e)).sort(sortByFamilyFirst).map(e => {
+        const allCells = days.map(d => `<div class="allday-cell">${evs.filter(e => eventCoversDate(e, d.iso) && e.allDay && !isBirthdayEvent(e) && !isNoSchoolEvent(e) && !isLastDayEvent(e)).sort(sortByFamilyFirst).map(e => {
           const peopleList = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
           const displayPerson = state.person !== 'All' && peopleList.includes(state.person) ? state.person : (peopleList.length > 1 ? 'Family' : e.person);
           return `<div class="allday-chip${isPastEvent(e) ? ' past' : ''}" data-ev-id="${e.id}" style="background:${(PEOPLE[displayPerson]||PEOPLE.Family).hex};">${e.title}</div>`;
@@ -2082,8 +2121,12 @@
         });
 
         const cols = days.map((d, idx) => {
-          const bdayEvs = evs.filter(e => eventCoversDate(e, d.iso) && isRibbonEvent(e));
+          const bdayEvs = evs.filter(e => eventCoversDate(e, d.iso) && isBirthdayEvent(e));
           const hasNoSchool = Boolean(dayNoSchoolLabels[idx]);
+          const hasLastDay = !hasNoSchool && evs.some(e => eventCoversDate(e, d.iso) && isLastDayEvent(e));
+          const lastDayHtml = hasLastDay
+            ? `<div class="lastday-watermark"><div class="noschool-watermark-text">LAST DAY OF SCHOOL</div></div>`
+            : '';
           const dayOots = evs.filter(e => eventCoversDate(e, d.iso) && isOutOfTownEvent(e));
           const hasBdaySidebar = bdayEvs.length > 0;
           const bdayRibbon = hasBdaySidebar
@@ -2092,21 +2135,20 @@
           const ootStyle = getDayOutOfTownStyle(dayOots, isDark);
           const colEvs = evs.filter(e => eventCoversDate(e, d.iso) && !e.allDay);
           const blocks = renderEventBlocks(colEvs, startH, span, undefined, hasBdaySidebar);
-          return `<div class="day-col${hasBdaySidebar ? ' has-bday' : ''}${hasNoSchool ? ' has-noschool noschool-hatch-layer' : ''}" style="${ootStyle}">${bdayRibbon}${slots}${blocks}${(d.iso === TODAY_ISO && showNowLine) ? `<div class="now-line" style="top:${nowPct}%;"></div>` : ''}</div>`;
+          return `<div class="day-col${hasBdaySidebar ? ' has-bday' : ''}${hasNoSchool ? ' has-noschool noschool-hatch-layer' : ''}" style="${ootStyle}">${lastDayHtml}${bdayRibbon}${slots}${blocks}${(d.iso === TODAY_ISO && showNowLine) ? `<div class="now-line" style="top:${nowPct}%;"></div>` : ''}</div>`;
         }).join('');
 
         const spanOverlaysHtml = noSchoolSpans.map(sp => {
           const spanCols = sp.endIdx - sp.startIdx + 1;
           const leftExpr = `calc(64px + ${sp.startIdx} * ((100% - 64px) / 7))`;
           const widthExpr = `calc(${spanCols} * ((100% - 64px) / 7))`;
-          const fontSizePx = spanCols >= 5 ? 54 : spanCols >= 3 ? 46 : spanCols === 2 ? 36 : 26;
-          const angleDeg = spanCols === 1 ? -90 : spanCols === 2 ? -55 : -28;
-          return `<div class="noschool-span-overlay noschool-hatch-layer" style="left:${leftExpr};width:${widthExpr};"><div class="noschool-watermark-text" style="font-size:${fontSizePx}px;transform:rotate(${angleDeg}deg);">${sp.label.replace('\n', '<br>')}</div></div>`;
+          return `<div class="noschool-span-overlay noschool-hatch-layer" style="left:${leftExpr};width:${widthExpr};"><div class="noschool-watermark-text">${sp.label.replace('\n', '<br>')}</div></div>`;
         }).join('');
 
         host.innerHTML = `<div class="cal-head-row"><div style="font-size:11px;font-weight:800;color:var(--text-3);display:flex;align-items:flex-end;justify-content:flex-end;padding:0 8px 8px;">MST</div>${headCells}</div>
           <div class="cal-allday-row"><div style="font-size:10px;font-weight:800;color:var(--text-3);display:flex;align-items:center;justify-content:flex-end;padding-right:8px;">ALL</div>${allCells}</div>
           <div class="cal-body-grid"><div class="axis-col">${axis}</div>${cols}${spanOverlaysHtml}</div>`;
+        requestAnimationFrame(fitNoSchoolWatermarks);
       }
 
       function renderChores() {
@@ -2455,7 +2497,7 @@
       }
 
       function openBirthdaysForDate(isoDate) {
-        const bdays = state.events.filter(x => !isEventHidden(x) && eventCoversDate(x, isoDate) && isRibbonEvent(x));
+        const bdays = state.events.filter(x => !isEventHidden(x) && eventCoversDate(x, isoDate) && isBirthdayEvent(x));
         if (!bdays.length) return;
         if (bdays.length === 1) {
           openEventDetail(bdays[0].id);
@@ -2467,7 +2509,7 @@
         const dateLabel = `${DOW[dt.getDay()]}, ${MONTHS[dt.getMonth()]} ${dt.getDate()}, ${dt.getFullYear()}`;
 
         document.getElementById('ed-color-dot').style.background = '#ec4899';
-        document.getElementById('ed-title').textContent = `Highlights — ${MSHORT[dt.getMonth()]} ${dt.getDate()}`;
+        document.getElementById('ed-title').textContent = `Birthdays — ${MSHORT[dt.getMonth()]} ${dt.getDate()}`;
         document.getElementById('btn-delete-event').classList.add('hidden');
         document.getElementById('btn-hide-event').classList.add('hidden');
 
@@ -2486,7 +2528,7 @@
         }).join('');
 
         document.getElementById('ed-body').innerHTML = `
-          <div style="font-size:19px;font-weight:700;color:var(--text-2);">${dateLabel} • ${bdays.length} Highlights</div>
+          <div style="font-size:19px;font-weight:700;color:var(--text-2);">${dateLabel} • ${bdays.length} Birthdays</div>
           <div style="display:flex;flex-direction:column;gap:12px;">${rowsHtml}</div>`;
         document.getElementById('modal-event-detail').classList.add('open');
       }
@@ -2523,7 +2565,7 @@
             </div>`
           : '';
 
-        document.getElementById('ed-color-dot').style.background = isRibbonEvent(ev) ? '#ec4899' : p.hex;
+        document.getElementById('ed-color-dot').style.background = isBirthdayEvent(ev) ? '#ec4899' : p.hex;
         document.getElementById('ed-title').textContent = ev.title;
         document.getElementById('ed-body').innerHTML = `
           <div style="display:flex;align-items:center;gap:14px;font-size:20px;color:var(--text);">
