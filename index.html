@@ -534,7 +534,25 @@
     }
     .bday-ribbon:hover { filter: brightness(1.12); }
 
-    /* Diagonal Watermark for NO SCHOOL days (single or multi-day weekday spans) */
+    /* Diagonal Hatch + Scaled Watermark across NO SCHOOL spans */
+    .noschool-hatch-layer {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(148, 163, 184, 0.085) 0px,
+        rgba(148, 163, 184, 0.085) 3px,
+        transparent 3px,
+        transparent 16px
+      );
+    }
+    html:not(.dark) .noschool-hatch-layer {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(24, 24, 27, 0.065) 0px,
+        rgba(24, 24, 27, 0.065) 3px,
+        transparent 3px,
+        transparent 16px
+      );
+    }
     .noschool-watermark {
       position: absolute;
       inset: 0;
@@ -557,29 +575,20 @@
       overflow: hidden;
     }
     .noschool-watermark-text {
-      font-size: 32px;
+      font-size: 36px;
       font-weight: 900;
       letter-spacing: 0.16em;
       text-transform: uppercase;
       color: var(--text);
-      opacity: 0.085;
+      opacity: 0.12;
       transform: rotate(-28deg);
       white-space: nowrap;
       user-select: none;
       text-align: center;
-      line-height: 1.15;
+      line-height: 1.12;
     }
     html:not(.dark) .noschool-watermark-text {
-      opacity: 0.095;
-    }
-    .day-col.has-noschool {
-      background-image: repeating-linear-gradient(
-        -45deg,
-        transparent,
-        transparent 18px,
-        rgba(148, 163, 184, 0.05) 18px,
-        rgba(148, 163, 184, 0.05) 20px
-      );
+      opacity: 0.13;
     }
 
     .cal-body-grid {
@@ -1942,7 +1951,7 @@
                 ? `<div class="m-pill${pastCls}${bdayCls}" ${attr} style="background:${p.hex};color:#fff;">${lbl}</div>`
                 : `<div class="m-pill${pastCls}${bdayCls}" ${attr} style="background:${p.bg};border-left-color:${p.hex};color:${isDark ? p.dark : p.light};">${lbl}</div>`;
             }).join('');
-            cells += `<div class="month-cell ${dt.getMonth() !== anchor.getMonth() ? 'other' : ''}${hasBday ? ' has-bday' : ''}" data-mday="${iso}" style="position:relative;${ootStyle}">${noSchoolHtml}
+            cells += `<div class="month-cell ${dt.getMonth() !== anchor.getMonth() ? 'other' : ''}${hasBday ? ' has-bday' : ''}${noSchoolLabel ? ' noschool-hatch-layer' : ''}" data-mday="${iso}" style="position:relative;${ootStyle}">${noSchoolHtml}
               <span class="dnum ${iso === TODAY_ISO ? 'today' : ''}" style="width:28px;height:28px;font-size:15px;">${dt.getDate()}</span>${pills}</div>`;
           }
           host.innerHTML = `<div class="month-head">${head}</div><div class="month-body" style="grid-template-rows:repeat(${rows},minmax(0,1fr));">${cells}</div>`;
@@ -1999,7 +2008,7 @@
               return name === 'Family' ? list.includes('Family') : (list.includes(name) || list.includes('Family'));
             }) : [];
             const noSchoolHtml = colNoSchool.length
-              ? `<div class="noschool-watermark"><div class="noschool-watermark-text">NO SCHOOL</div></div>`
+              ? `<div class="noschool-watermark"><div class="noschool-watermark-text" style="font-size:38px;">NO SCHOOL</div></div>`
               : '';
             const personOots = evs.filter(e => {
               if (!eventCoversDate(e, state.anchorISO) || !isOutOfTownEvent(e)) return false;
@@ -2008,7 +2017,7 @@
             });
             const ootStyle = getDayOutOfTownStyle(personOots, isDark);
             const blocks = renderEventBlocks(colEvs, startH, span, name, hasBdaySidebar);
-            return `<div class="day-col${hasBdaySidebar ? ' has-bday' : ''}${colNoSchool.length ? ' has-noschool' : ''}" style="${ootStyle}">${noSchoolHtml}${bdayRibbon}${slots}${blocks}${showNowLine ? `<div class="now-line" style="top:${nowPct}%;"></div>` : ''}</div>`;
+            return `<div class="day-col${hasBdaySidebar ? ' has-bday' : ''}${colNoSchool.length ? ' has-noschool noschool-hatch-layer' : ''}" style="${ootStyle}">${noSchoolHtml}${bdayRibbon}${slots}${blocks}${showNowLine ? `<div class="now-line" style="top:${nowPct}%;"></div>` : ''}</div>`;
           }).join('');
 
           host.innerHTML = `<div class="cal-head-row" style="grid-template-columns:${gridCols};"><div style="font-size:11px;font-weight:800;color:var(--text-3);display:flex;align-items:flex-end;justify-content:flex-end;padding:0 8px 8px;">MST</div>${headCells}</div>
@@ -2041,7 +2050,7 @@
         const axis = Array.from({ length: span }, (_, i) => `<div class="axis-cell">${i > 0 ? `<span>${fmtHour(startH + i)}</span>` : ''}</div>`).join('');
         const slots = Array.from({ length: span }, () => `<div class="hr-slot"></div>`).join('');
 
-        // Compute contiguous weekday no-school spans across Mon-Fri (indices 1..5 in Sun=0..Sat=6)
+        // Compute contiguous weekday no-school spans across Mon-Fri (dayOfWeek 1..5)
         const dayNoSchoolLabels = days.map(d => {
           if (d.dayOfWeek === 0 || d.dayOfWeek === 6) return '';
           const dayNs = evs.filter(e => eventCoversDate(e, d.iso) && isNoSchoolEvent(e));
@@ -2063,9 +2072,9 @@
           }
         });
 
-        const cols = days.map(d => {
+        const cols = days.map((d, idx) => {
           const bdayEvs = evs.filter(e => eventCoversDate(e, d.iso) && isBirthdayEvent(e));
-          const hasNoSchool = Boolean(dayNoSchoolLabels[days.indexOf(d)]);
+          const hasNoSchool = Boolean(dayNoSchoolLabels[idx]);
           const dayOots = evs.filter(e => eventCoversDate(e, d.iso) && isOutOfTownEvent(e));
           const hasBdaySidebar = bdayEvs.length > 0;
           const bdayRibbon = hasBdaySidebar
@@ -2074,15 +2083,15 @@
           const ootStyle = getDayOutOfTownStyle(dayOots, isDark);
           const colEvs = evs.filter(e => eventCoversDate(e, d.iso) && !e.allDay);
           const blocks = renderEventBlocks(colEvs, startH, span, undefined, hasBdaySidebar);
-          return `<div class="day-col${hasBdaySidebar ? ' has-bday' : ''}${hasNoSchool ? ' has-noschool' : ''}" style="${ootStyle}">${bdayRibbon}${slots}${blocks}${(d.iso === TODAY_ISO && showNowLine) ? `<div class="now-line" style="top:${nowPct}%;"></div>` : ''}</div>`;
+          return `<div class="day-col${hasBdaySidebar ? ' has-bday' : ''}${hasNoSchool ? ' has-noschool noschool-hatch-layer' : ''}" style="${ootStyle}">${bdayRibbon}${slots}${blocks}${(d.iso === TODAY_ISO && showNowLine) ? `<div class="now-line" style="top:${nowPct}%;"></div>` : ''}</div>`;
         }).join('');
 
         const spanOverlaysHtml = noSchoolSpans.map(sp => {
           const spanCols = sp.endIdx - sp.startIdx + 1;
           const leftExpr = `calc(64px + ${sp.startIdx} * ((100% - 64px) / 7))`;
           const widthExpr = `calc(${spanCols} * ((100% - 64px) / 7))`;
-          const fontSizePx = spanCols >= 4 ? 44 : spanCols >= 2 ? 36 : 28;
-          return `<div class="noschool-span-overlay" style="left:${leftExpr};width:${widthExpr};"><div class="noschool-watermark-text" style="font-size:${fontSizePx}px;">${sp.label.replace('\n', '<br>')}</div></div>`;
+          const fontSizePx = spanCols >= 5 ? 54 : spanCols >= 3 ? 46 : spanCols === 2 ? 38 : 28;
+          return `<div class="noschool-span-overlay noschool-hatch-layer" style="left:${leftExpr};width:${widthExpr};"><div class="noschool-watermark-text" style="font-size:${fontSizePx}px;">${sp.label.replace('\n', '<br>')}</div></div>`;
         }).join('');
 
         host.innerHTML = `<div class="cal-head-row"><div style="font-size:11px;font-weight:800;color:var(--text-3);display:flex;align-items:flex-end;justify-content:flex-end;padding:0 8px 8px;">MST</div>${headCells}</div>
