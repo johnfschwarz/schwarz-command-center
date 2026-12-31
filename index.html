@@ -1745,7 +1745,20 @@
           return `background:${hexToTint(pHex, alpha)};`;
         }
 
-        // In "All" view, use a single Family color wash instead of splitting the day
+        // Collect all unique people involved across the day's out-of-town events
+        const uniquePeople = new Set();
+        dayOots.forEach(ev => {
+          const list = Array.isArray(ev.people) && ev.people.length ? ev.people : [ev.person];
+          list.forEach(p => { if (p) uniquePeople.add(p); });
+        });
+
+        // If exactly one person (and not Family), use their color; otherwise use Family color
+        if (uniquePeople.size === 1) {
+          const onlyPerson = Array.from(uniquePeople)[0];
+          const pHex = (PEOPLE[onlyPerson] || PEOPLE.Family).hex;
+          return `background:${hexToTint(pHex, alpha)};`;
+        }
+
         return `background:${hexToTint(PEOPLE.Family.hex, alpha)};`;
       }
 
