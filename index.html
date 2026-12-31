@@ -1074,6 +1074,14 @@
                     <button type="button" class="seg-btn active" data-cal-view="week">Week</button>
                     <button type="button" class="seg-btn" data-cal-view="month">Month</button>
                   </div>
+                  <button type="button" id="btn-open-unhide" class="btn-sm hidden" title="Show Hidden Events" style="display:inline-flex;align-items:center;gap:6px;padding:10px 12px;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                      <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                      <line x1="1" y1="1" x2="23" y2="23"/>
+                    </svg>
+                    <span id="unhide-count" style="font-size:15px;font-weight:800;">0</span>
+                  </button>
                   <button type="button" id="btn-open-add" class="btn-accent">+ Add</button>
                 </div>
               </div>
@@ -1082,7 +1090,6 @@
 
             <div id="filter-bar" class="card filter-bar">
               <div id="person-pills" class="filter-pills"></div>
-              <button type="button" id="btn-open-unhide" class="btn-sm hidden">Unhide (0)</button>
             </div>
 
             <section class="middle-row">
@@ -1442,9 +1449,10 @@
 
       function updateUnhideButton() {
         const btn = document.getElementById('btn-open-unhide');
+        const countEl = document.getElementById('unhide-count');
         if (!btn) return;
         const count = Array.isArray(state.hiddenEventKeys) ? state.hiddenEventKeys.length : 0;
-        btn.textContent = `Unhide (${count})`;
+        if (countEl) countEl.textContent = String(count);
         btn.classList.toggle('hidden', count === 0);
       }
 
@@ -1730,19 +1738,15 @@
       function getDayOutOfTownStyle(dayOots, isDark) {
         if (!dayOots.length) return '';
         const alpha = isDark ? 0.14 : 0.11;
-        const colors = dayOots.map(ev => {
-          const peopleList = Array.isArray(ev.people) && ev.people.length ? ev.people : [ev.person];
-          const displayPerson = state.person !== 'All' && peopleList.includes(state.person)
-            ? state.person
-            : (peopleList.length > 1 ? 'Family' : ev.person);
-          return hexToTint((PEOPLE[displayPerson] || PEOPLE.Family).hex, alpha);
-        });
-        if (colors.length === 1) {
-          return `background:${colors[0]};`;
+
+        // If filtered to a single person, use that person's dedicated color
+        if (state.person !== 'All') {
+          const pHex = (PEOPLE[state.person] || PEOPLE.Family).hex;
+          return `background:${hexToTint(pHex, alpha)};`;
         }
-        const step = 100 / colors.length;
-        const stops = colors.map((c, idx) => `${c} ${(idx * step).toFixed(1)}%, ${c} ${((idx + 1) * step).toFixed(1)}%`).join(', ');
-        return `background:linear-gradient(180deg, ${stops});`;
+
+        // In "All" view, use a single Family color wash instead of splitting the day
+        return `background:${hexToTint(PEOPLE.Family.hex, alpha)};`;
       }
 
       function renderCalendar() {
