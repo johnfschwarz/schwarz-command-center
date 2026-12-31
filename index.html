@@ -502,7 +502,7 @@
     .allday-chip:hover { filter: brightness(1.1); }
     .allday-chip.past { opacity: 0.45; filter: saturate(0.45); }
 
-    /* Left-side Birthday Sidebar on Day Column */
+    /* Left-side Birthday / Anniversary Sidebar on Day Column */
     .bday-ribbon {
       position: absolute;
       top: 0;
@@ -1474,29 +1474,94 @@
         const ampm = hrs >= 12 ? 'PM' : 'AM';
         return `${hrs % 12 || 12}:${String(mins).padStart(2, '0')} ${ampm}`;
       }
-      function isBirthdayEvent(e) {
-        return Boolean(e.allDay) && /\b(birthday|bday|b-day)\b/i.test(String(e.title || ''));
+      function isNoSchoolEvent(e) {
+        return Boolean(e.allDay) && /\b(no\s+school|school\s+holiday|school\s+closed|dps\s+vacation|teacher\s+work\s*day|fall\s+break|winter\s+break|spring\s+break)\b/i.test(String(e.title || ''));
       }
       function isLastDayEvent(e) {
         return Boolean(e.allDay) && /\blast\s+day\s+of\s+school\b/i.test(String(e.title || ''));
       }
-      function formatBirthdayName(e) {
-        const raw = String(e.title || '')
-          .replace(/🎂/g, '')
-          .replace(/\s*['’]s\s*(birthday|bday|b-day).*/i, '')
-          .replace(/\s*(birthday|bday|b-day).*/i, '')
+      function isAnniversaryEvent(e) {
+        if (!e.allDay || isNoSchoolEvent(e) || isLastDayEvent(e)) return false;
+        return /\banniversary\b/i.test(String(e.title || ''));
+      }
+      function isBirthdayEvent(e) {
+        if (!e.allDay || isNoSchoolEvent(e) || isLastDayEvent(e)) return false;
+        return /\b(birthday|bday|b-day)\b/i.test(String(e.title || ''));
+      }
+      function isRibbonEvent(e) {
+        return isBirthdayEvent(e) || isAnniversaryEvent(e);
+      }
+      function stripOccasionWords(rawTitle) {
+        return String(rawTitle || '')
+          .replace(/[🎂💍🎉]/g, '')
+          .replace(/\s*['’]s\s*(birthday|bday|b-day|anniversary).*/i, '')
+          .replace(/\s*(birthday|bday|b-day|anniversary).*/i, '')
           .trim();
-        return raw ? `${raw} Birthday` : String(e.title || '').replace(/🎂/g, '').trim();
+      }
+      function mergeRibbonEvents(evs) {
+        if (!evs.length) return [];
+        const bdays = evs.filter(isBirthdayEvent);
+        const annivs = evs.filter(isAnniversaryEvent);
+        const merged = [];
+
+        if (bdays.length) {
+          const names = [];
+          bdays.forEach(ev => {
+            const n = stripOccasionWords(ev.title) || String(ev.title || '').replace(/🎂/g, '').trim();
+            if (n && !names.some(x => x.toLowerCase() === n.toLowerCase())) names.push(n);
+          });
+          const label = names.length ? `${names.join(' & ')} Birthday` : 'Birthday';
+          merged.push({
+            id: bdays[0].id,
+            title: label,
+            ribbonText: label,
+            fullTitle: bdays.map(x => x.title).join(' • '),
+            person: bdays[0].person,
+            people: Array.from(new Set(bdays.flatMap(x => Array.isArray(x.people) && x.people.length ? x.people : [x.person]))),
+            loc: bdays.map(x => x.loc).filter(Boolean)[0] || '',
+            allDay: true,
+            date: bdays[0].date,
+            endDate: bdays[0].endDate,
+            isBday: true
+          });
+        }
+
+        if (annivs.length) {
+          const names = [];
+          annivs.forEach(ev => {
+            const n = stripOccasionWords(ev.title) || String(ev.title || '').replace(/💍/g, '').trim();
+            if (n && !names.some(x => x.toLowerCase() === n.toLowerCase())) names.push(n);
+          });
+          const label = names.length ? `${names.join(' & ')} Anniversary` : 'Anniversary';
+          merged.push({
+            id: annivs[0].id,
+            title: label,
+            ribbonText: label,
+            fullTitle: annivs.map(x => x.title).join(' • '),
+            person: annivs[0].person,
+            people: Array.from(new Set(annivs.flatMap(x => Array.isArray(x.people) && x.people.length ? x.people : [x.person]))),
+            loc: annivs.map(x => x.loc).filter(Boolean)[0] || '',
+            allDay: true,
+            date: annivs[0].date,
+            endDate: annivs[0].endDate,
+            isAnniv: true
+          });
+        }
+
+        return merged;
+      }
+      function formatRibbonLabel(e) {
+        if (e.ribbonText) return e.ribbonText;
+        const clean = stripOccasionWords(e.title);
+        if (isAnniversaryEvent(e)) return clean ? `${clean} Anniversary` : 'Anniversary';
+        return clean ? `${clean} Birthday` : String(e.title || '').replace(/🎂/g, '').trim();
       }
       function isOutOfTownEvent(e) {
-        if (isBirthdayEvent(e) || isLastDayEvent(e)) return false;
+        if (isRibbonEvent(e) || isLastDayEvent(e)) return false;
         const hasRange = Boolean(e.endDate && e.endDate > e.date);
         const text = `${String(e.title || '')} ${String(e.loc || '')}`;
         const hasCue = /\b(out of town|oot|travel|trip|flight|flying|vacation|getaway|ski)\b|^sam\s+in\b/i.test(text);
         return Boolean(e.allDay && (hasRange || hasCue)) || (hasRange && hasCue);
-      }
-      function isNoSchoolEvent(e) {
-        return Boolean(e.allDay) && /\b(no\s+school|school\s+holiday|school\s+closed|dps\s+vacation|teacher\s+work\s*day|fall\s+break|winter\s+break|spring\s+break)\b/i.test(String(e.title || ''));
       }
       function getNoSchoolLabel(dayNoSchoolEvs) {
         if (!dayNoSchoolEvs.length) return '';
@@ -1965,7 +2030,7 @@
             const iso = toISO(dt);
             const isWeekend = dt.getDay() === 0 || dt.getDay() === 6;
             const dayEvs = evs.filter(e => eventCoversDate(e, iso) && !isNoSchoolEvent(e) && !isLastDayEvent(e)).sort(sortByFamilyFirst);
-            const dayBdays = dayEvs.filter(isBirthdayEvent);
+            const mergedRibbons = mergeRibbonEvents(dayEvs.filter(isRibbonEvent));
             const noSchoolEvs = !isWeekend ? evs.filter(e => eventCoversDate(e, iso) && isNoSchoolEvent(e)) : [];
             const noSchoolLabel = getNoSchoolLabel(noSchoolEvs);
             const lastDayEvs = evs.filter(e => eventCoversDate(e, iso) && isLastDayEvent(e));
@@ -1975,17 +2040,19 @@
                 ? `<div class="lastday-watermark"><div class="noschool-watermark-text">LAST DAY<br>OF SCHOOL</div></div>`
                 : '';
             const dayOots = dayEvs.filter(e => eventCoversDate(e, iso) && isOutOfTownEvent(e));
-            const hasBday = dayBdays.length > 0;
+            const hasBday = mergedRibbons.length > 0;
             const ootStyle = getDayOutOfTownStyle(dayOots, isDark);
-            const pills = dayEvs.slice(0, 4).map(e => {
+            const displayMonthEvs = dayEvs.filter(e => !isRibbonEvent(e)).concat(mergedRibbons);
+            const pills = displayMonthEvs.slice(0, 4).map(e => {
               const peopleList = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
               const displayPerson = state.person !== 'All' && peopleList.includes(state.person) ? state.person : (peopleList.length > 1 ? 'Family' : e.person);
               const p = PEOPLE[displayPerson] || PEOPLE.Family;
-              const isB = isBirthdayEvent(e);
-              const bdayCls = isB ? ' bday' : '';
+              const isR = Boolean(e.isBday || e.isAnniv);
+              const bdayCls = isR ? ' bday' : '';
               const pastCls = isPastEvent(e) ? ' past' : '';
-              const lbl = isB ? `🎂 ${e.title}` : e.title;
-              const attr = isB ? `data-bday-date="${iso}"` : `data-ev-id="${e.id}"`;
+              const icon = e.isAnniv ? '💍 ' : '🎂 ';
+              const lbl = isR ? `${icon}${e.title}` : e.title;
+              const attr = isR ? `data-bday-date="${iso}"` : `data-ev-id="${e.id}"`;
               return e.allDay
                 ? `<div class="m-pill${pastCls}${bdayCls}" ${attr} style="background:${p.hex};color:#fff;">${lbl}</div>`
                 : `<div class="m-pill${pastCls}${bdayCls}" ${attr} style="background:${p.bg};border-left-color:${p.hex};color:${isDark ? p.dark : p.light};">${lbl}</div>`;
@@ -2018,7 +2085,7 @@
 
           const allCells = colPeople.map(name => {
             const pEvs = state.events.filter(e => {
-              if (isEventHidden(e) || !eventCoversDate(e, state.anchorISO) || !e.allDay || isBirthdayEvent(e) || isNoSchoolEvent(e) || isLastDayEvent(e)) return false;
+              if (isEventHidden(e) || !eventCoversDate(e, state.anchorISO) || !e.allDay || isRibbonEvent(e) || isNoSchoolEvent(e) || isLastDayEvent(e)) return false;
               const list = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
               return state.person === 'All' ? list.includes(name) : (list.includes(name) || list.includes('Family'));
             }).sort(sortByFamilyFirst);
@@ -2037,10 +2104,10 @@
               const list = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
               return state.person === 'All' ? list.includes(name) : (list.includes(name) || list.includes('Family'));
             });
-            const dayBdays = idx === 0 ? evs.filter(e => eventCoversDate(e, state.anchorISO) && isBirthdayEvent(e)) : [];
-            const hasBdaySidebar = dayBdays.length > 0;
+            const mergedRibbons = idx === 0 ? mergeRibbonEvents(evs.filter(e => eventCoversDate(e, state.anchorISO) && isRibbonEvent(e))) : [];
+            const hasBdaySidebar = mergedRibbons.length > 0;
             const bdayRibbon = hasBdaySidebar
-              ? `<div class="bday-ribbon" data-bday-date="${state.anchorISO}" title="${dayBdays.map(b => b.title).join(', ')}"><span class="bday-ribbon-text">${dayBdays.map(formatBirthdayName).join(' • ')}</span></div>`
+              ? `<div class="bday-ribbon" data-bday-date="${state.anchorISO}" title="${mergedRibbons.map(b => b.fullTitle || b.title).join(', ')}"><span class="bday-ribbon-text">${mergedRibbons.map(formatRibbonLabel).join(' • ')}</span></div>`
               : '';
             const colNoSchool = !isWeekend ? evs.filter(e => {
               if (!eventCoversDate(e, state.anchorISO) || !isNoSchoolEvent(e)) return false;
@@ -2090,7 +2157,7 @@
         const nowPct = ((nowDec - startH) / span) * 100;
 
         const headCells = days.map(d => `<div class="cal-head-cell"><span class="dow ${d.iso === TODAY_ISO ? 'today' : ''}">${d.dow}</span><span class="dnum ${d.iso === TODAY_ISO ? 'today' : ''}">${d.num}</span></div>`).join('');
-        const allCells = days.map(d => `<div class="allday-cell">${evs.filter(e => eventCoversDate(e, d.iso) && e.allDay && !isBirthdayEvent(e) && !isNoSchoolEvent(e) && !isLastDayEvent(e)).sort(sortByFamilyFirst).map(e => {
+        const allCells = days.map(d => `<div class="allday-cell">${evs.filter(e => eventCoversDate(e, d.iso) && e.allDay && !isRibbonEvent(e) && !isNoSchoolEvent(e) && !isLastDayEvent(e)).sort(sortByFamilyFirst).map(e => {
           const peopleList = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
           const displayPerson = state.person !== 'All' && peopleList.includes(state.person) ? state.person : (peopleList.length > 1 ? 'Family' : e.person);
           return `<div class="allday-chip${isPastEvent(e) ? ' past' : ''}" data-ev-id="${e.id}" style="background:${(PEOPLE[displayPerson]||PEOPLE.Family).hex};">${e.title}</div>`;
@@ -2121,16 +2188,16 @@
         });
 
         const cols = days.map((d, idx) => {
-          const bdayEvs = evs.filter(e => eventCoversDate(e, d.iso) && isBirthdayEvent(e));
+          const mergedRibbons = mergeRibbonEvents(evs.filter(e => eventCoversDate(e, d.iso) && isRibbonEvent(e)));
           const hasNoSchool = Boolean(dayNoSchoolLabels[idx]);
           const hasLastDay = !hasNoSchool && evs.some(e => eventCoversDate(e, d.iso) && isLastDayEvent(e));
           const lastDayHtml = hasLastDay
             ? `<div class="lastday-watermark"><div class="noschool-watermark-text">LAST DAY OF SCHOOL</div></div>`
             : '';
           const dayOots = evs.filter(e => eventCoversDate(e, d.iso) && isOutOfTownEvent(e));
-          const hasBdaySidebar = bdayEvs.length > 0;
+          const hasBdaySidebar = mergedRibbons.length > 0;
           const bdayRibbon = hasBdaySidebar
-            ? `<div class="bday-ribbon" data-bday-date="${d.iso}" title="${bdayEvs.map(b => b.title).join(', ')}"><span class="bday-ribbon-text">${bdayEvs.map(formatBirthdayName).join(' • ')}</span></div>`
+            ? `<div class="bday-ribbon" data-bday-date="${d.iso}" title="${mergedRibbons.map(b => b.fullTitle || b.title).join(', ')}"><span class="bday-ribbon-text">${mergedRibbons.map(formatRibbonLabel).join(' • ')}</span></div>`
             : '';
           const ootStyle = getDayOutOfTownStyle(dayOots, isDark);
           const colEvs = evs.filter(e => eventCoversDate(e, d.iso) && !e.allDay);
@@ -2497,10 +2564,11 @@
       }
 
       function openBirthdaysForDate(isoDate) {
-        const bdays = state.events.filter(x => !isEventHidden(x) && eventCoversDate(x, isoDate) && isBirthdayEvent(x));
-        if (!bdays.length) return;
-        if (bdays.length === 1) {
-          openEventDetail(bdays[0].id);
+        const rawRibbons = state.events.filter(x => !isEventHidden(x) && eventCoversDate(x, isoDate) && isRibbonEvent(x));
+        if (!rawRibbons.length) return;
+        const bdays = mergeRibbonEvents(rawRibbons);
+        if (bdays.length === 1 && rawRibbons.length === 1) {
+          openEventDetail(rawRibbons[0].id);
           return;
         }
 
@@ -2509,14 +2577,14 @@
         const dateLabel = `${DOW[dt.getDay()]}, ${MONTHS[dt.getMonth()]} ${dt.getDate()}, ${dt.getFullYear()}`;
 
         document.getElementById('ed-color-dot').style.background = '#ec4899';
-        document.getElementById('ed-title').textContent = `Birthdays — ${MSHORT[dt.getMonth()]} ${dt.getDate()}`;
+        document.getElementById('ed-title').textContent = `Highlights — ${MSHORT[dt.getMonth()]} ${dt.getDate()}`;
         document.getElementById('btn-delete-event').classList.add('hidden');
         document.getElementById('btn-hide-event').classList.add('hidden');
 
-        const rowsHtml = bdays.map(ev => {
+        const rowsHtml = rawRibbons.map(ev => {
           const peopleList = Array.isArray(ev.people) && ev.people.length ? ev.people : [ev.person];
           const badges = peopleList.map(name => `<span class="badge" style="background:${(PEOPLE[name] || PEOPLE.Family).hex};color:#fff;font-size:15px;padding:4px 12px;">${name}</span>`).join('');
-          const cleanName = formatBirthdayName(ev);
+          const cleanName = formatRibbonLabel(ev);
           return `
             <div style="padding:16px 18px;border-radius:16px;background:var(--bg-sub);border:1.5px solid var(--border);display:flex;flex-direction:column;gap:8px;">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
@@ -2528,7 +2596,7 @@
         }).join('');
 
         document.getElementById('ed-body').innerHTML = `
-          <div style="font-size:19px;font-weight:700;color:var(--text-2);">${dateLabel} • ${bdays.length} Birthdays</div>
+          <div style="font-size:19px;font-weight:700;color:var(--text-2);">${dateLabel} • ${rawRibbons.length} ${rawRibbons.length === 1 ? 'Highlight' : 'Highlights'}</div>
           <div style="display:flex;flex-direction:column;gap:12px;">${rowsHtml}</div>`;
         document.getElementById('modal-event-detail').classList.add('open');
       }
@@ -2565,7 +2633,7 @@
             </div>`
           : '';
 
-        document.getElementById('ed-color-dot').style.background = isBirthdayEvent(ev) ? '#ec4899' : p.hex;
+        document.getElementById('ed-color-dot').style.background = isRibbonEvent(ev) ? '#ec4899' : p.hex;
         document.getElementById('ed-title').textContent = ev.title;
         document.getElementById('ed-body').innerHTML = `
           <div style="display:flex;align-items:center;gap:14px;font-size:20px;color:var(--text);">
