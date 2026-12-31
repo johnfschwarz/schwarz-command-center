@@ -444,11 +444,14 @@
     }
     .cal-head-cell {
       padding: 9px 4px;
-      border-left: 1px solid var(--border-subtle);
+      border-left: 1.5px solid rgba(148, 163, 184, 0.24);
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 3px;
+    }
+    html:not(.dark) .cal-head-cell {
+      border-left: 1.5px solid rgba(24, 24, 27, 0.16);
     }
     .dow {
       font-size: 13px;
@@ -482,10 +485,13 @@
     }
     .allday-cell {
       padding: 4px;
-      border-left: 1px solid var(--border-subtle);
+      border-left: 1.5px solid rgba(148, 163, 184, 0.24);
       display: flex;
       flex-direction: column;
       gap: 3px;
+    }
+    html:not(.dark) .allday-cell {
+      border-left: 1.5px solid rgba(24, 24, 27, 0.16);
     }
     .allday-chip {
       width: 100%;
@@ -502,13 +508,14 @@
     .allday-chip:hover { filter: brightness(1.1); }
     .allday-chip.past { opacity: 0.45; filter: saturate(0.45); }
 
-    /* Left-side Birthday / Anniversary Sidebar on Day Column */
+    /* Inset Birthday / Anniversary Sidebar on Day Column */
     .bday-ribbon {
       position: absolute;
-      top: 0;
-      bottom: 0;
-      left: 0;
-      width: 22px;
+      top: 4px;
+      bottom: 4px;
+      left: 3px;
+      width: 20px;
+      border-radius: 6px;
       background: linear-gradient(180deg, rgba(236, 72, 153, 0.92), rgba(168, 85, 247, 0.92));
       color: #fff;
       z-index: 4;
@@ -517,8 +524,8 @@
       justify-content: center;
       padding: 6px 2px;
       cursor: pointer;
-      border-right: 1.5px solid rgba(255, 255, 255, 0.28);
-      box-shadow: 2px 0 8px rgba(236, 72, 153, 0.35);
+      border-right: none;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
       overflow: hidden;
     }
     .bday-ribbon-text {
@@ -620,12 +627,15 @@
     .day-col {
       position: relative;
       height: 100%;
-      border-left: 1px solid var(--border-subtle);
+      border-left: 1.5px solid rgba(148, 163, 184, 0.24);
       overflow: hidden;
     }
+    html:not(.dark) .day-col {
+      border-left: 1.5px solid rgba(24, 24, 27, 0.16);
+    }
     .day-col.has-bday .ev-block {
-      left: 24px;
-      width: calc(100% - 26px);
+      left: 26px;
+      width: calc(100% - 29px);
     }
     .hr-slot {
       height: 6.25%;
@@ -701,13 +711,16 @@
     }
     .month-cell {
       border-top: 1px solid var(--grid-line);
-      border-left: 1px solid var(--border-subtle);
+      border-left: 1.5px solid rgba(148, 163, 184, 0.24);
       padding: 8px;
       display: flex;
       flex-direction: column;
       gap: 4px;
       overflow: hidden;
       cursor: pointer;
+    }
+    html:not(.dark) .month-cell {
+      border-left: 1.5px solid rgba(24, 24, 27, 0.16);
     }
     .month-cell.other { opacity: 0.38; }
     .month-cell:hover { background: rgba(245, 158, 11, 0.08); }
@@ -2000,8 +2013,8 @@
 
         function renderEventBlocks(colEvs, startH, span, forcedPerson, hasBdaySidebar) {
           const endH = startH + span;
-          const leftOffsetPx = hasBdaySidebar ? 24 : 2;
-          const rightReservePx = hasBdaySidebar ? 26 : 4;
+          const leftOffsetPx = hasBdaySidebar ? 26 : 2;
+          const rightReservePx = hasBdaySidebar ? 29 : 4;
           return layoutOverlaps(colEvs).map(({ ev: e, lane, totalLanes }) => {
             const top = ((Math.max(startH, e.start) - startH) / span) * 100;
             const ht = Math.max(4.5, ((Math.min(endH, e.end) - Math.max(startH, e.start)) / span) * 100);
