@@ -1223,12 +1223,13 @@
             </section>
 
             <section class="bottom-strip">
-              <div class="card glance dinner">
-                <div>
+              <div class="card glance dinner" id="tile-dinner" style="cursor:pointer;" title="View 7-Day Meal Plan">
+                <div style="min-width:0;">
                   <div style="font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:var(--accent);">Dinner Tonight</div>
-                  <div style="font-size:22px;font-weight:800;margin-top:3px;color:var(--text-2);">Coming soon</div>
+                  <div id="dinner-tonight-title" style="font-size:21px;font-weight:800;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">No meal planned</div>
+                  <div id="dinner-tonight-sub" style="font-size:15px;color:var(--text-2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Tap for 7-day plan</div>
                 </div>
-                <span style="font-size:40px;">🍲</span>
+                <span style="font-size:38px;flex-shrink:0;">🍲</span>
               </div>
 
               <div class="card glance eldora" id="tile-eldora">
@@ -1373,6 +1374,20 @@
                 <button type="button" id="btn-unhide-all" class="btn-sm">Unhide All</button>
                 <button type="button" id="btn-done-unhide" class="btn-accent">Done</button>
               </div>
+            </div>
+          </div>
+
+          <!-- 7-DAY MEAL PLAN MODAL -->
+          <div id="modal-dinners" class="modal-bg">
+            <div class="modal-card" style="width:680px;max-height:80%;display:flex;flex-direction:column;gap:16px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex:0 0 auto;">
+                <div>
+                  <h3 style="font-size:26px;font-weight:800;">7-Day Meal Plan</h3>
+                  <div style="font-size:16px;color:var(--text-2);margin-top:2px;">Synced from the Dinners tab</div>
+                </div>
+                <button type="button" id="btn-close-dinners" style="width:46px;height:46px;border-radius:12px;background:var(--bg-sub);border:1.5px solid var(--border);font-size:22px;color:var(--text-2);">✕</button>
+              </div>
+              <div id="dinners-list" class="check-list scroll-y" style="gap:10px;"></div>
             </div>
           </div>
 
@@ -1761,6 +1776,7 @@
           person: 'All',
           grocCat: 'All',
           hiddenEventKeys: [],
+          dinners: [],
           events: [
             { id: 1, date: '2026-12-20', allDay: false, start: 10.0, end: 11.5, title: 'Kaylee Volleyball', person: 'Kaylee', loc: 'South Suburban' },
             { id: 2, date: '2026-12-20', allDay: false, start: 14.25, end: 17.5, title: 'Broncos Game', person: 'John', loc: 'Living Room' },
@@ -1811,6 +1827,7 @@
         try {
           const parsed = Object.assign(def, JSON.parse(raw), { person: 'All', anchorISO: TODAY_ISO });
           if (!Array.isArray(parsed.hiddenEventKeys)) parsed.hiddenEventKeys = [];
+          if (!Array.isArray(parsed.dinners)) parsed.dinners = [];
           return parsed;
         } catch (e) { return def; }
       })();
@@ -1902,15 +1919,18 @@
           }
           if (Array.isArray(data.chores)) state.chores = data.chores;
           if (Array.isArray(data.groceries)) state.groceries = filterQueuedGroceries(data.groceries);
+          if (Array.isArray(data.dinners)) state.dinners = data.dinners;
           save();
           renderFilters();
           renderCalendar();
           renderChores();
           renderGroceries();
+          renderDinners();
           updateUnhideButton();
           if (document.getElementById('modal-chores-exp').classList.contains('open')) renderExpandedChores();
           if (document.getElementById('modal-groc-exp').classList.contains('open')) renderExpandedGroceries();
           if (document.getElementById('modal-unhide').classList.contains('open')) renderUnhideModal();
+          if (document.getElementById('modal-dinners').classList.contains('open')) renderDinnersModal();
           if (!silent) toast('Synced with Google Sheet');
         } catch (err) {
           if (!silent) toast('Offline — using saved data');
@@ -1927,6 +1947,7 @@
           const data = await res.json();
           if (data && Array.isArray(data.chores)) { state.chores = data.chores; renderChores(); renderFilters(); if (document.getElementById('modal-chores-exp').classList.contains('open')) renderExpandedChores(); }
           if (data && Array.isArray(data.groceries)) { state.groceries = filterQueuedGroceries(data.groceries); renderGroceries(); if (document.getElementById('modal-groc-exp').classList.contains('open')) renderExpandedGroceries(); }
+          if (data && Array.isArray(data.dinners)) { state.dinners = data.dinners; renderDinners(); if (document.getElementById('modal-dinners').classList.contains('open')) renderDinnersModal(); }
           if (data && Array.isArray(data.events)) {
             const localOnly = state.events.filter(x => Boolean(x.fromApp));
             const synced = data.events.map(x => Object.assign({}, x, { fromApp: false }));
@@ -2321,6 +2342,56 @@
           : `<div style="padding:28px;text-align:center;font-size:19px;color:var(--text-3);">No items listed</div>`;
       }
 
+      function renderDinners() {
+        const list = Array.isArray(state.dinners) ? state.dinners : [];
+        const tonight = list.find(d => d.date === TODAY_ISO);
+        const titleEl = document.getElementById('dinner-tonight-title');
+        const subEl = document.getElementById('dinner-tonight-sub');
+        if (titleEl) {
+          titleEl.textContent = tonight ? tonight.meal : 'No meal planned';
+          titleEl.style.color = tonight ? 'var(--text)' : 'var(--text-2)';
+        }
+        if (subEl) {
+          subEl.textContent = tonight && tonight.notes ? tonight.notes : 'Tap for 7-day plan';
+        }
+      }
+
+      function renderDinnersModal() {
+        const host = document.getElementById('dinners-list');
+        if (!host) return;
+        const list = (Array.isArray(state.dinners) ? state.dinners : [])
+          .filter(d => d.date >= TODAY_ISO)
+          .slice(0, 7);
+
+        if (!list.length) {
+          host.innerHTML = `<div style="padding:36px;text-align:center;font-size:20px;color:var(--text-3);">No upcoming dinners logged yet.</div>`;
+          return;
+        }
+
+        host.innerHTML = list.map(d => {
+          const dt = parseISO(d.date);
+          const isToday = d.date === TODAY_ISO;
+          const dayLbl = isToday ? 'Tonight' : `${DOW_SHORT[dt.getDay()]}, ${MSHORT[dt.getMonth()]} ${dt.getDate()}`;
+          let sourceHtml = '';
+          if (d.link) {
+            if (/^https?:\/\//i.test(d.link)) {
+              sourceHtml = `<a href="${d.link}" target="_blank" rel="noopener" class="btn-sm" style="text-decoration:none;font-size:15px;padding:6px 12px;flex-shrink:0;">Recipe ↗</a>`;
+            } else {
+              sourceHtml = `<span class="badge" style="background:var(--bg-pill);color:var(--text-2);font-size:14px;padding:6px 10px;">📖 ${d.link}</span>`;
+            }
+          }
+          return `
+            <div class="check-row" style="padding:14px 16px;cursor:default;${isToday ? 'border-color:var(--accent);background:rgba(245,158,11,0.10);' : ''}">
+              <div style="flex:1 1 auto;min-width:0;">
+                <div style="font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:${isToday ? 'var(--accent)' : 'var(--text-3)'};">${dayLbl}</div>
+                <div class="clabel" style="font-size:21px;font-weight:700;margin-top:2px;">${d.meal}</div>
+                ${d.notes ? `<div style="font-size:15px;color:var(--text-2);margin-top:2px;">${d.notes}</div>` : ''}
+              </div>
+              ${sourceHtml}
+            </div>`;
+        }).join('');
+      }
+
       function stepCalendar(dir) {
         const d = parseISO(state.anchorISO);
         if (state.calView === 'month') d.setMonth(d.getMonth() + dir);
@@ -2409,6 +2480,13 @@
         renderCalendar();
         toast('All hidden events restored');
       });
+
+      document.getElementById('tile-dinner').addEventListener('click', () => {
+        renderDinnersModal();
+        document.getElementById('modal-dinners').classList.add('open');
+      });
+      document.getElementById('btn-close-dinners').addEventListener('click', () => document.getElementById('modal-dinners').classList.remove('open'));
+      document.getElementById('modal-dinners').addEventListener('click', (e) => { if (e.target.id === 'modal-dinners') document.getElementById('modal-dinners').classList.remove('open'); });
 
       document.getElementById('btn-theme').addEventListener('click', () => {
         const isDark = document.documentElement.classList.toggle('dark');
@@ -2509,6 +2587,7 @@
           state.anchorISO = TODAY_ISO;
           updateCountdowns();
           renderCalendar();
+          renderDinners();
           syncFromSheet(true);
         }
       }
@@ -2836,7 +2915,7 @@
       });
 
       updateClock(); updateCountdowns(); setInterval(updateClock, 15000);
-      renderFilters(); updateUnhideButton(); renderCalendar(); renderChores(); renderGroceries();
+      renderFilters(); updateUnhideButton(); renderCalendar(); renderChores(); renderGroceries(); renderDinners();
       scaleFrame();
       syncFromSheet(true);
       setInterval(() => syncFromSheet(true), 180000);
