@@ -334,6 +334,7 @@
       display: flex;
       align-items: center;
       gap: 10px;
+      min-width: 0;
     }
     .btn-sm {
       padding: 10px 16px;
@@ -350,11 +351,15 @@
       font-weight: 800;
       margin-left: 6px;
       letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .cal-controls {
       display: flex;
       align-items: center;
       gap: 10px;
+      flex-shrink: 0;
     }
     .seg-switch {
       display: inline-flex;
@@ -1122,6 +1127,14 @@
               <div id="live-date" class="clock-date">---</div>
             </div>
             <div class="top-right">
+              <button type="button" id="btn-open-unhide" class="btn-sm hidden" title="Show Hidden Events" style="display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border-radius:999px;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                  <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                  <line x1="1" y1="1" x2="23" y2="23"/>
+                </svg>
+                <span id="unhide-count" style="font-size:16px;font-weight:800;">0</span>
+              </button>
               <button type="button" id="btn-weather-pill" class="weather-pill" title="View Weather & Trip Forecasts">
                 <span id="live-wx-pill">Loading weather…</span>
                 <span style="font-size:15px;opacity:0.7;">▾</span>
@@ -1145,14 +1158,6 @@
                     <button type="button" class="seg-btn active" data-cal-view="week">Week</button>
                     <button type="button" class="seg-btn" data-cal-view="month">Month</button>
                   </div>
-                  <button type="button" id="btn-open-unhide" class="btn-sm hidden" title="Show Hidden Events" style="display:inline-flex;align-items:center;gap:6px;padding:10px 12px;">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
-                      <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
-                      <line x1="1" y1="1" x2="23" y2="23"/>
-                    </svg>
-                    <span id="unhide-count" style="font-size:15px;font-weight:800;">0</span>
-                  </button>
                   <button type="button" id="btn-open-add" class="btn-accent">+ Add</button>
                 </div>
               </div>
@@ -1334,7 +1339,7 @@
               <div style="display:flex;justify-content:space-between;align-items:center;flex:0 0 auto;">
                 <div>
                   <h3 style="font-size:26px;font-weight:800;">Hidden Display Events</h3>
-                  <div style="font-size:16px;color:var(--text-2);margin-top:2px;">Restore any event hidden from the wall display</div>
+                  <div style="font-size:16px;color:var(--text-2);margin-top:2px;">Restore any upcoming event hidden from the wall display</div>
                 </div>
                 <button type="button" id="btn-close-unhide" style="width:46px;height:46px;border-radius:12px;background:var(--bg-sub);border:1.5px solid var(--border);font-size:22px;color:var(--text-2);">✕</button>
               </div>
@@ -1570,7 +1575,7 @@
         return clean ? `${clean} Birthday` : String(e.title || '').replace(/🎂/g, '').trim();
       }
       function isOutOfTownEvent(e) {
-        if (isRibbonEvent(e) || isLastDayEvent(e)) return false;
+        if (isRibbonEvent(e) || isLastDayEvent(e) || isNoSchoolEvent(e)) return false;
         const hasRange = Boolean(e.endDate && e.endDate > e.date);
         const text = `${String(e.title || '')} ${String(e.loc || '')}`;
         const hasCue = /\b(out of town|oot|travel|trip|flight|flying|vacation|getaway|ski)\b|^sam\s+in\b/i.test(text);
@@ -1646,35 +1651,50 @@
         });
       }
 
+      function getActiveHiddenEntries() {
+        const hidden = Array.isArray(state.hiddenEventKeys) ? state.hiddenEventKeys : [];
+        const entries = hidden.map(key => {
+          const matched = state.events.find(ev => getEventHideKey(ev) === key || String(ev.id) === key);
+          const parts = key.split('|');
+          const title = matched ? matched.title : (parts[2] || key);
+          const dateStr = matched ? matched.date : (parts[1] || '');
+          const endDateStr = matched ? (matched.endDate || matched.date) : dateStr;
+          return { key, title, dateStr, endDateStr };
+        }).filter(item => !item.endDateStr || item.endDateStr >= TODAY_ISO);
+
+        entries.sort((a, b) => (a.dateStr || '').localeCompare(b.dateStr || ''));
+
+        if (entries.length !== hidden.length) {
+          state.hiddenEventKeys = entries.map(x => x.key);
+          save();
+        }
+        return entries;
+      }
+
       function updateUnhideButton() {
         const btn = document.getElementById('btn-open-unhide');
         const countEl = document.getElementById('unhide-count');
         if (!btn) return;
-        const count = Array.isArray(state.hiddenEventKeys) ? state.hiddenEventKeys.length : 0;
+        const count = getActiveHiddenEntries().length;
         if (countEl) countEl.textContent = String(count);
         btn.classList.toggle('hidden', count === 0);
       }
 
       function renderUnhideModal() {
         const list = document.getElementById('unhide-list');
-        const hidden = Array.isArray(state.hiddenEventKeys) ? state.hiddenEventKeys : [];
-        if (!hidden.length) {
-          list.innerHTML = `<div style="padding:28px;text-align:center;font-size:19px;color:var(--text-3);">No hidden events on display</div>`;
+        const entries = getActiveHiddenEntries();
+        if (!entries.length) {
+          list.innerHTML = `<div style="padding:28px;text-align:center;font-size:19px;color:var(--text-3);">No upcoming hidden events on display</div>`;
           return;
         }
-        list.innerHTML = hidden.map(key => {
-          const matched = state.events.find(ev => getEventHideKey(ev) === key || String(ev.id) === key);
-          const parts = key.split('|');
-          const title = matched ? matched.title : (parts[2] || key);
-          const dateStr = matched ? matched.date : (parts[1] || '');
-          return `<div class="check-row" style="padding:12px 16px;cursor:default;">
+        list.innerHTML = entries.map(({ key, title, dateStr }) => `
+          <div class="check-row" style="padding:12px 16px;cursor:default;">
             <div style="flex:1 1 auto;min-width:0;">
               <div class="clabel" style="font-size:19px;">${title}</div>
               ${dateStr ? `<div style="font-size:15px;color:var(--text-2);margin-top:2px;">${dateStr}</div>` : ''}
             </div>
             <button type="button" class="btn-sm" data-unhide-key="${encodeURIComponent(key)}">Unhide</button>
-          </div>`;
-        }).join('');
+          </div>`).join('');
       }
 
       function updateCountdowns() {
@@ -2052,7 +2072,7 @@
               : lastDayEvs.length
                 ? `<div class="lastday-watermark"><div class="noschool-watermark-text">LAST DAY<br>OF SCHOOL</div></div>`
                 : '';
-            const dayOots = dayEvs.filter(e => eventCoversDate(e, iso) && isOutOfTownEvent(e));
+            const dayOots = !isWeekend ? dayEvs.filter(e => eventCoversDate(e, iso) && isOutOfTownEvent(e)) : [];
             const hasBday = mergedRibbons.length > 0;
             const ootStyle = getDayOutOfTownStyle(dayOots, isDark);
             const displayMonthEvs = dayEvs.filter(e => !isRibbonEvent(e)).concat(mergedRibbons);
@@ -2137,11 +2157,11 @@
               : colLastDay.length
                 ? `<div class="lastday-watermark"><div class="noschool-watermark-text">LAST DAY OF SCHOOL</div></div>`
                 : '';
-            const personOots = evs.filter(e => {
+            const personOots = !isWeekend ? evs.filter(e => {
               if (!eventCoversDate(e, state.anchorISO) || !isOutOfTownEvent(e)) return false;
               const list = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
               return name === 'Family' ? list.includes('Family') : list.includes(name);
-            });
+            }) : [];
             const ootStyle = getDayOutOfTownStyle(personOots, isDark);
             const blocks = renderEventBlocks(colEvs, startH, span, name, hasBdaySidebar);
             return `<div class="day-col${hasBdaySidebar ? ' has-bday' : ''}${colNoSchool.length ? ' has-noschool noschool-hatch-layer' : ''}" style="${ootStyle}">${watermarkHtml}${bdayRibbon}${slots}${blocks}${showNowLine ? `<div class="now-line" style="top:${nowPct}%;"></div>` : ''}</div>`;
@@ -2201,13 +2221,14 @@
         });
 
         const cols = days.map((d, idx) => {
+          const isWeekend = d.dayOfWeek === 0 || d.dayOfWeek === 6;
           const mergedRibbons = mergeRibbonEvents(evs.filter(e => eventCoversDate(e, d.iso) && isRibbonEvent(e)));
           const hasNoSchool = Boolean(dayNoSchoolLabels[idx]);
           const hasLastDay = !hasNoSchool && evs.some(e => eventCoversDate(e, d.iso) && isLastDayEvent(e));
           const lastDayHtml = hasLastDay
             ? `<div class="lastday-watermark"><div class="noschool-watermark-text">LAST DAY OF SCHOOL</div></div>`
             : '';
-          const dayOots = evs.filter(e => eventCoversDate(e, d.iso) && isOutOfTownEvent(e));
+          const dayOots = !isWeekend ? evs.filter(e => eventCoversDate(e, d.iso) && isOutOfTownEvent(e)) : [];
           const hasBdaySidebar = mergedRibbons.length > 0;
           const bdayRibbon = hasBdaySidebar
             ? `<div class="bday-ribbon" data-bday-date="${d.iso}" title="${mergedRibbons.map(b => b.fullTitle || b.title).join(', ')}"><span class="bday-ribbon-text">${mergedRibbons.map(formatRibbonLabel).join(' • ')}</span></div>`
