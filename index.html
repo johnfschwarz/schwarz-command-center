@@ -244,9 +244,10 @@
     .top-right {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
     }
-    .weather-pill {
+    .weather-pill,
+    .home-pill {
       display: inline-flex;
       align-items: center;
       gap: 10px;
@@ -257,10 +258,12 @@
       font-size: 21px;
       font-weight: 700;
       color: var(--text);
+      text-decoration: none;
       white-space: nowrap;
       transition: all 0.15s ease;
     }
-    .weather-pill:hover {
+    .weather-pill:hover,
+    .home-pill:hover {
       border-color: var(--accent);
       background: var(--bg-pill);
     }
@@ -1152,6 +1155,12 @@
               <div id="live-date" class="clock-date">---</div>
             </div>
             <div class="top-right">
+              <a href="https://home.google.com/" class="home-pill" title="Open Google Home">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>
+                </svg>
+                <span>Home</span>
+              </a>
               <button type="button" id="btn-weather-pill" class="weather-pill" title="View Weather & Trip Forecasts">
                 <span id="live-wx-pill">Loading weather…</span>
                 <span style="font-size:15px;opacity:0.7;">▾</span>
@@ -1704,9 +1713,9 @@
           const dateStr = matched ? matched.date : (parts[1] || '');
           const endDateStr = matched ? (matched.endDate || matched.date) : dateStr;
           return { key, title, dateStr, endDateStr };
-        }).filter(item => !item.endDateStr || item.endDateStr >= TODAY_ISO);
+        }).filter(item => /^\d{4}-\d{2}-\d{2}$/.test(item.endDateStr) && item.endDateStr >= TODAY_ISO);
 
-        entries.sort((a, b) => (a.dateStr || '').localeCompare(b.dateStr || ''));
+        entries.sort((a, b) => a.dateStr.localeCompare(b.dateStr));
 
         if (entries.length !== hidden.length) {
           state.hiddenEventKeys = entries.map(x => x.key);
