@@ -1715,11 +1715,6 @@
         }).filter(item => /^\d{4}-\d{2}-\d{2}$/.test(item.endDateStr) && item.endDateStr >= TODAY_ISO);
 
         entries.sort((a, b) => a.dateStr.localeCompare(b.dateStr));
-
-        if (entries.length !== hidden.length) {
-          state.hiddenEventKeys = entries.map(x => x.key);
-          save();
-        }
         return entries;
       }
 
