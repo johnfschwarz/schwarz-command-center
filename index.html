@@ -322,6 +322,31 @@
       min-height: 0;
       padding: 20px 22px;
       gap: 14px;
+      position: relative;
+      overflow: visible;
+    }
+    /* Floating right-edge tab for hidden events */
+    .unhide-edge-tab {
+      position: absolute;
+      right: 0;
+      bottom: 36px;
+      z-index: 25;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 12px 10px 14px;
+      border-radius: 999px 0 0 999px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-right: none;
+      color: var(--text-2);
+      box-shadow: -4px 4px 14px rgba(0, 0, 0, 0.22);
+      transition: transform 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .unhide-edge-tab:hover {
+      color: var(--text);
+      border-color: var(--accent);
+      transform: translateX(-2px);
     }
     .cal-header {
       flex: 0 0 auto;
@@ -1127,14 +1152,6 @@
               <div id="live-date" class="clock-date">---</div>
             </div>
             <div class="top-right">
-              <button type="button" id="btn-open-unhide" class="btn-sm hidden" title="Show Hidden Events" style="display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border-radius:999px;">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
-                  <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
-                  <line x1="1" y1="1" x2="23" y2="23"/>
-                </svg>
-                <span id="unhide-count" style="font-size:16px;font-weight:800;">0</span>
-              </button>
               <button type="button" id="btn-weather-pill" class="weather-pill" title="View Weather & Trip Forecasts">
                 <span id="live-wx-pill">Loading weather…</span>
                 <span style="font-size:15px;opacity:0.7;">▾</span>
@@ -1162,6 +1179,14 @@
                 </div>
               </div>
               <div id="cal-host" class="cal-grid-wrap"></div>
+              <button type="button" id="btn-open-unhide" class="unhide-edge-tab hidden" title="Show Hidden Events">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                  <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                  <line x1="1" y1="1" x2="23" y2="23"/>
+                </svg>
+                <span id="unhide-count" style="font-size:15px;font-weight:800;">0</span>
+              </button>
             </section>
 
             <div id="filter-bar" class="card filter-bar">
@@ -1581,27 +1606,31 @@
         const hasCue = /\b(out of town|oot|travel|trip|flight|flying|vacation|getaway|ski)\b|^sam\s+in\b/i.test(text);
         return Boolean(e.allDay && (hasRange || hasCue)) || (hasRange && hasCue);
       }
+      function getImpactedKids(ev) {
+        const title = String(ev.title || '');
+        const hasEast = /\b(kaylee|east(\s+hs)?)\b/i.test(title);
+        const hasMcAuliffe = /\b(mcauliffe|olivia|henry)\b/i.test(title);
+
+        if (hasEast && !hasMcAuliffe) return ['Kaylee'];
+        if (hasMcAuliffe && !hasEast) return ['Olivia', 'Henry'];
+        if (hasEast && hasMcAuliffe) return ['Kaylee', 'Olivia', 'Henry'];
+
+        const list = Array.isArray(ev.people) && ev.people.length ? ev.people : [ev.person];
+        const kidMatches = list.filter(p => p === 'Kaylee' || p === 'Olivia' || p === 'Henry');
+        if (kidMatches.length) return kidMatches;
+
+        return ['Kaylee', 'Olivia', 'Henry'];
+      }
       function getNoSchoolLabel(dayNoSchoolEvs) {
         if (!dayNoSchoolEvs.length) return '';
-        let hasKaylee = false;
-        let hasMcAuliffe = false;
-        let isAllKids = false;
-
+        const impacted = new Set();
         dayNoSchoolEvs.forEach(ev => {
-          const list = Array.isArray(ev.people) && ev.people.length ? ev.people : [ev.person];
-          const title = String(ev.title || '');
-          if (list.includes('Family') && !/\b(kaylee|east|mcauliffe|olivia|henry)\b/i.test(title)) {
-            isAllKids = true;
-          }
-          if (list.includes('Kaylee') || /\b(kaylee|east(\s+hs)?)\b/i.test(title)) {
-            hasKaylee = true;
-          }
-          if (list.includes('Olivia') || list.includes('Henry') || /\b(mcauliffe|olivia|henry)\b/i.test(title)) {
-            hasMcAuliffe = true;
-          }
+          getImpactedKids(ev).forEach(k => impacted.add(k));
         });
+        const hasKaylee = impacted.has('Kaylee');
+        const hasMcAuliffe = impacted.has('Olivia') || impacted.has('Henry');
 
-        if (isAllKids || (hasKaylee && hasMcAuliffe)) return 'NO SCHOOL';
+        if (hasKaylee && hasMcAuliffe) return 'NO SCHOOL';
         if (hasKaylee) return 'NO SCHOOL\nK ONLY';
         if (hasMcAuliffe) return 'NO SCHOOL\nO&H ONLY';
         return 'NO SCHOOL';
@@ -1986,6 +2015,10 @@
         const evs = state.events.filter(e => {
           if (isEventHidden(e)) return false;
           if (state.person === 'All') return true;
+          if (isNoSchoolEvent(e)) {
+            if (state.person === 'John' || state.person === 'Sam') return false;
+            return getImpactedKids(e).includes(state.person);
+          }
           const list = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
           return list.includes(state.person) || list.includes('Family');
         });
@@ -2144,8 +2177,9 @@
               : '';
             const colNoSchool = !isWeekend ? evs.filter(e => {
               if (!eventCoversDate(e, state.anchorISO) || !isNoSchoolEvent(e)) return false;
-              const list = Array.isArray(e.people) && e.people.length ? e.people : [e.person];
-              return name === 'Family' ? list.includes('Family') : (list.includes(name) || list.includes('Family'));
+              if (name === 'John' || name === 'Sam') return false;
+              if (name === 'Family') return true;
+              return getImpactedKids(e).includes(name);
             }) : [];
             const colLastDay = evs.filter(e => {
               if (!eventCoversDate(e, state.anchorISO) || !isLastDayEvent(e)) return false;
